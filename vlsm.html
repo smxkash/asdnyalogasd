@@ -4,22 +4,15 @@
 <style>
 /* Layout: egy oszlop – rövid lecke, majd lépésről lépésre feladat, alatta címtér-sáv és eredménytábla */
 :root{
-  --bg:#f3f5f7; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d6dde4;
-  --accent:#0f6e8c; --accent-soft:#dcedf3; --ok:#1d7a46; --ok-soft:#dff3e7; --bad:#b3261e; --bad-soft:#fbe4e2;
-  --net:#0f6e8c; --host:#c9862b;
+  --bg:#141a21; --panel:#1b232c; --fg:#d3dbe3; --muted:#8b99a7; --line:#2b3743;
+  --accent:#62b6cb; --accent-soft:#1c3640; --ok:#72c495; --ok-soft:#1b3328; --bad:#e08a82; --bad-soft:#3a2224;
+  --net:#62b6cb; --host:#dba866; --next:#56606b;
   --display:"Space Grotesk",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#10161c; --panel:#18212a; --fg:#e4eaf0; --muted:#97a6b4; --line:#2c3a47;
-  --accent:#4cb3d4; --accent-soft:#16323d; --ok:#5cc98a; --ok-soft:#163223; --bad:#f08079; --bad-soft:#3a1b19;
-  --net:#4cb3d4; --host:#e0a756; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#10161c; --panel:#18212a; --fg:#e4eaf0; --muted:#97a6b4; --line:#2c3a47;
-  --accent:#4cb3d4; --accent-soft:#16323d; --ok:#5cc98a; --ok-soft:#163223; --bad:#f08079; --bad-soft:#3a1b19;
-  --net:#4cb3d4; --host:#e0a756; color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.65;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
-.wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+.wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
 h1{font-size:2rem} h2{font-size:1.35rem} h3{font-size:1.05rem}
 p{margin:0} .muted{color:var(--muted)}
@@ -65,7 +58,7 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .field .tip p+p{margin-top:6px}
 .qbtn{padding:5px 10px;font-size:.85rem}
 .bar{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 6px,var(--panel) 6px,var(--panel) 12px)}
-.seg{display:flex;align-items:center;justify-content:center;font-size:.72rem;font-family:var(--mono);color:#fff;overflow:hidden;white-space:nowrap;border-right:1px solid var(--panel)}
+.seg{display:flex;align-items:center;justify-content:center;font-size:.72rem;font-family:var(--mono);color:#f1f5f8;overflow:hidden;white-space:nowrap;border-right:1px solid var(--panel)}
 .legend{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.75rem;color:var(--muted)}
 .steps{display:flex;flex-wrap:wrap;gap:6px}
 .step{font-size:.78rem;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
@@ -120,6 +113,13 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .cell.focus{outline:3px solid var(--accent);outline-offset:1px}
 .cell.dots{border:none;background:none;justify-content:center}
 @media (max-width:560px){.lad{grid-template-columns:1fr 3.5em}.lad .track{grid-column:1/-1;grid-row:2}}
+.lessonbox{display:flex;flex-direction:column;gap:8px}
+.step-h{font-family:var(--display);font-weight:600;color:var(--accent);margin-top:6px}
+.cell.nxt{background:transparent;border:1px dashed var(--next);color:var(--muted)}
+.live{color:var(--muted);font-weight:500} .live.on{color:var(--ok);font-weight:600}
+.arrow-row{display:flex;gap:10px;align-items:center;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+.arrow-row .arr{color:var(--accent);font-weight:600}
+.tip{background:var(--bg)!important}
 </style>
 
 <div class="wrap">
@@ -236,7 +236,7 @@ const toInt=s=>s.split('.').reduce((a,o)=>(a*256)+(+o),0);
 const toIp=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
 const maskOf=p=>p===0?0:((0xFFFFFFFF<<(32-p))>>>0);
 const bin8=n=>n.toString(2).padStart(8,'0');
-const COLORS=['#0f6e8c','#c9862b','#6a4fb3','#2e8b57','#b84a62','#4a6fb8'];
+const COLORS=['#3f8ea3','#b48443','#7d6bbd','#4a9670','#b06479','#5b7fbf'];
 const NAMES=['Iroda','Labor','Raktár','Vendég','Igazgatóság','Műhely','Kassza','Szerver'];
 
 function bitsHtml(ip,p){
@@ -361,11 +361,66 @@ function tips(s){
      :`<p><b>Hol kezdődik?</b> Ez a legnagyobb alhálózat, ezért legelőre kerül (a <b>?</b> helyre):</p>${barViz}
       <p>A sáv bal széle a kiinduló hálózat első címe. Nézd meg a feladat tetején, és írd be a / nélkül.</p>`,
    first:addr('first',`<p><b>Az első gép</b> a kiemelt kocka: a hálózati cím utáni első cím, tehát a hálózati címhez <b>+1</b>.</p>`),
-   bc:addr('bc',`<p><b>A broadcast</b> a kiemelt kocka: a blokk legutolsó címe. A hálózati címhez <b>blokk − 1</b>-et adsz (nem a blokkot, mert az első kocka a +0).</p>${s.block>=256?'<p class="muted">Nálad a blokk legalább 256, ezért a 3. szám is nő: minden 256 cím 1-gyel növeli.</p>':''}`),
-   last:addr('last',`<p><b>Az utolsó gép</b> a kiemelt kocka: közvetlenül a broadcast előtt. Vedd a broadcastot, és vonj ki belőle <b>1</b>-et.</p>`)
+   bc:bcTip(s),
+   last:lastTip(s)
   };
 }
 
+
+function exampleFor(s){return (s.block===16&&(s.net&255)===32)?{ip:'192.168.1.64',b:32}:{ip:'192.168.1.32',b:16}}
+function liveSpan(k,fallback){return `<b class="live" data-live="${k}" data-fb="${fallback}">${fallback}</b>`}
+function rowCells(list){return `<div class="cells">${list.map(c=>c?`<span class="cell ${c.cls||''}"><b>${c.t}</b>${c.l?`<small>${c.l}</small>`:''}</span>`:`<span class="cell dots">…</span>`).join('')}</div>`}
+
+function bcTip(s){
+  const ex=exampleFor(s),en=toInt(ex.ip),eb=ex.b,last=en&255;
+  const exCells=[];for(let i=0;i<eb;i++)exCells.push({t:'.'+(last+i),l:i===0?'hálózati':i===eb-1?'broadcast':'',cls:i===0||i===eb-1?'res':'use'});
+  exCells.push({t:'.'+(last+eb),l:'már a következő!',cls:'nxt'});
+  const b=s.block,mine=[];
+  const idx=b<=32?[...Array(b).keys()]:[0,1,2,-1,b-3,b-2,b-1];
+  idx.forEach(i=>mine.push(i<0?null:{t:i===0?'':'+'+i,l:i===0?'hálózati':i===b-1?'broadcast = ?':'',cls:(i===0?'res live0':i===b-1?'res focus':'use')}));
+  mine.push({t:'+'+b,l:'következő',cls:'nxt'});
+  return `<div class="lessonbox">
+   <p class="step-h">Mi a broadcast?</p>
+   <p>Az alhálózat <b>legutolsó</b> címe. Ha erre küldesz valamit, az alhálózat minden gépe megkapja, mint egy hangosbemondót.</p>
+   <p class="step-h">Nézzük meg egy példán (${ex.ip}, ${eb} címes blokk)</p>
+   <p>Minden kocka egy cím. Számold meg: <b>.${last}</b>-től <b>.${last+eb-1}</b>-ig pont ${eb} kocka van.</p>
+   ${rowCells(exCells)}
+   <div class="calc">.${last} + ${eb} = .${last+eb} ✘ ez már a következő alhálózat első címe (szürke)<br>.${last} + ${eb} − 1 = .${last+eb-1} ✔ ez az utolsó saját cím, vagyis a broadcast</div>
+   <p><b>Miért kell a −1?</b> Mert a hálózati cím maga is az első kocka. Ha ${eb} kockát számolsz, és az elsőt is beleszámolod, akkor csak ${eb-1}-et kell továbblépned.</p>
+   <p class="step-h">Most a tiéd</p>
+   <p>A te blokkod <b>${b}</b> címből áll. Az első kocka a hálózati címed: ${liveSpan('net','(előbb töltsd ki jól a hálózati címet)')}</p>
+   ${rowCells(mine)}
+   <div class="calc">broadcast = hálózati cím + ${b} − 1<br>= ${liveSpan('netlast','[hálózati cím utolsó száma]')} + ${b-1} = <b>?</b></div>
+   ${b>=256?'<p class="muted">Nálad a blokk legalább 256, ezért a 3. szám is változik: minden 256 cím 1-gyel növeli a 3. számot, a maradék az utolsóhoz megy.</p>':''}
+  </div>`;
+}
+
+function lastTip(s){
+  const ex=exampleFor(s),en=toInt(ex.ip),eb=ex.b,bcl=(en&255)+eb-1;
+  return `<div class="lessonbox">
+   <p class="step-h">Mi az utolsó használható cím?</p>
+   <p>Az utolsó cím, amit <b>gép</b> még megkaphat. A broadcast foglalt, ezért az utolsó gép közvetlenül előtte van.</p>
+   <p class="step-h">Példa (${ex.ip}, ${eb} címes blokk)</p>
+   ${rowCells([null,{t:'.'+(bcl-3),cls:'use'},{t:'.'+(bcl-2),cls:'use'},{t:'.'+(bcl-1),l:'utolsó gép',cls:'use focus'},{t:'.'+bcl,l:'broadcast',cls:'res'}])}
+   <div class="arrow-row"><span>utolsó gép</span><span class="arr">← 1-et vissza ←</span><span>broadcast</span></div>
+   <div class="calc">.${bcl} − 1 = .${bcl-1} ✔</div>
+   <p class="step-h">Most a tiéd</p>
+   <p>A te broadcastod: ${liveSpan('bc','(előbb töltsd ki jól a broadcast mezőt)')}</p>
+   ${rowCells([null,{t:'',cls:'use'},{t:'?',l:'utolsó gép',cls:'use focus'},{t:'',l:'broadcast',cls:'res live-bc'}])}
+   <div class="calc">utolsó gép = ${liveSpan('bc2','[broadcast]')} − 1 = <b>?</b></div>
+   <p class="muted">Csak az utolsó számból vonj ki 1-et, a többi szám marad.</p>
+  </div>`;
+}
+
+function updateLive(f,s){
+  const nv=norm('net',f.querySelector('#in-net').value),bv=norm('bc',f.querySelector('#in-bc').value);
+  const nOk=nv===toIp(s.net),bOk=bv===toIp(s.bc);
+  f.querySelectorAll('[data-live]').forEach(el=>{const k=el.dataset.live;let v=null;
+    if(k==='net'&&nOk)v=nv; if(k==='netlast'&&nOk)v='.'+(s.net&255); if((k==='bc'||k==='bc2')&&bOk)v=bv;
+    el.textContent=v||el.dataset.fb; el.classList.toggle('on',!!v);});
+  f.querySelectorAll('.live0 b').forEach(el=>el.textContent=nOk?nv:'+0');
+  f.querySelectorAll('.live-bc b').forEach(el=>el.textContent=bOk?bv:'');
+}
 function initViz(f){
   const draw=el=>{const k=el.dataset.viz,v=+el.value,box=f.querySelector(`[data-box="${k}"]`),out=f.querySelector(`[data-out="${k}"]`);
     if(k==='p'){out.textContent='h = '+v;const st=bitStrip(32-v,false);
@@ -415,6 +470,8 @@ function renderSub(){
     <div id="subMsg"></div></form>`;
   const f=$('#f');
   initViz(f);
+  updateLive(f,s);
+  f.addEventListener('input',()=>updateLive(f,s));
   f.onclick=e=>{const b=e.target.closest('[data-tip]');if(b){const t=$('#tip-'+b.dataset.tip);t.hidden=!t.hidden}
     const r=e.target.closest('[data-reveal]');if(r){const k=r.dataset.reveal,el=$('#rv-'+k);el.hidden=false;el.innerHTML=`A válasz: <b>${k==='p'?'/':''}${answer(s,k)}</b>. Írd be te, és nézd meg még egyszer a lépéseket, hogy miért ez.`}};
   f.onsubmit=e=>{e.preventDefault();check()};
