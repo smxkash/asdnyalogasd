@@ -104,6 +104,22 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .mb .val{font-family:var(--mono);font-size:.6rem;text-align:center;color:var(--muted)}
 .mb .sum{font-family:var(--mono);font-weight:600;text-align:center;font-size:1.1rem}
 @media (max-width:560px){.mb{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ladder{display:flex;flex-direction:column;gap:6px;margin:4px 0}
+.lad{display:grid;grid-template-columns:minmax(0,17em) minmax(80px,1fr) 3.5em;gap:8px;align-items:center;font-size:.85rem}
+.track{position:relative;height:14px;background:var(--line);border-radius:4px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.track i.ok{background:var(--ok)} .track i.no{background:var(--bad)}
+.track em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg)}
+.tok{color:var(--ok);font-weight:600} .tno{color:var(--bad);font-weight:600}
+.qseg{background:transparent!important;border:2px dashed var(--accent);color:var(--accent)!important;font-weight:700;font-size:1rem!important}
+.qbox{border:2px dashed var(--accent)!important;color:var(--accent);font-weight:700}
+.cells{display:flex;flex-wrap:wrap;gap:3px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:3px 5px;font-family:var(--mono);font-size:.7rem;display:flex;flex-direction:column;align-items:center;min-width:2.4em}
+.cell small{font-family:var(--body);font-size:.6rem}
+.cell.res{background:var(--bad-soft);border-color:var(--bad)} .cell.use{background:var(--ok-soft);border-color:var(--ok)}
+.cell.focus{outline:3px solid var(--accent);outline-offset:1px}
+.cell.dots{border:none;background:none;justify-content:center}
+@media (max-width:560px){.lad{grid-template-columns:1fr 3.5em}.lad .track{grid-column:1/-1;grid-row:2}}
 </style>
 
 <div class="wrap">
@@ -299,42 +315,64 @@ function renderSort(){
   renderSteps();
 }
 
-function maskSteps(p){
-  const ex=p===26?27:26, k=Math.floor(ex/8), r=ex%8, blk=2**(8-r);
-  return `<p><b>A maszk ugyanazt mondja, mint a prefix, csak 4 számmal leírva.</b> A prefix azt mondja meg, hány darab 1-es bit van elölről. Minden 8 darab 1-es egy <code>255</code>.</p>
-   <p><b>Így csináld:</b><br>
-   1. Bontsd fel a prefixet 8-asokra: hány teljes 8-as fér bele? Annyi oktett lesz <code>255</code>.<br>
-   2. Ami maradt (0–7 bit), abból lesz a következő oktett. Ennek értéke: <b>256 − (2 a (8 − maradék) hatványon)</b>.<br>
-   3. Ami ezután jön, mind <code>0</code>.</p>
-   <p class="muted"><b>Kidolgozott példa egy másik számmal, /${ex}:</b> ${ex} = ${Array(k).fill(8).join(' + ')} + ${r} → ${k} db 255, maradék ${r} bit → 256 − 2<sup>${8-r}</sup> = 256 − ${blk} = ${256-blk}. Maszk: ${toIp(maskOf(ex))}.<br>Most csináld meg ugyanígy a saját prefixeddel!</p>`;
+const BV=[128,64,32,16,8,4,2,1];
+function bitStrip(ones,showLines){
+  let html='<div class="mb">',lines=[];
+  for(let o=0;o<4;o++){const n=Math.max(0,Math.min(8,ones-8*o)),used=BV.slice(0,n),sum=used.reduce((a,x)=>a+x,0);
+    html+=`<div class="oct"><div class="row">${BV.map((v,i)=>`<span class="bit ${i<n?'on':''}">${i<n?1:0}</span>`).join('')}</div><div class="row">${BV.map(v=>`<span class="val">${v}</span>`).join('')}</div>${showLines?`<div class="sum">${sum}</div>`:''}</div>`;
+    lines.push(`${o+1}. csoport: ${n} db 1-es → ${n===0?'0':used.join('+')+' = '+sum}`);}
+  return {html:html+'</div>',lines};
+}
+
+function cellsHtml(s,focus){
+  const b=s.block,idx=b<=64?[...Array(b).keys()]:[0,1,2,3,-1,b-4,b-3,b-2,b-1];
+  const lab={0:'hálózati',1:'első gép',[b-2]:'utolsó gép',[b-1]:'broadcast'};
+  const fi={first:1,bc:b-1,last:b-2,net:0}[focus];
+  return `<div class="cells">${idx.map(i=>i<0?`<span class="cell dots">…</span>`:
+    `<span class="cell ${i===0||i===b-1?'res':'use'} ${i===fi?'focus':''}" title="+${i}"><b>+${i}</b>${lab[i]?`<small>${lab[i]}</small>`:''}</span>`).join('')}</div>
+    <p class="muted">Minden kocka egy cím. Összesen <b>${b}</b> kocka van, ez a blokk. Az elsőt (+0) a hálózati cím foglalja, az utolsót (+${b-1}) a broadcast. A „+szám” azt mutatja, mennyit kell a hálózati címhez adni.</p>`;
 }
 
 function tips(s){
-  const firstOct=toIp(s.net);
+  const maxH=s.h+1,maxCap=2**maxH-2;
+  const ladder=[];for(let h=2;h<=maxH;h++){const cap=2**h-2,ok=cap>=s.need;
+    ladder.push(`<div class="lad"><span class="mono">h=${h}: 2<sup>${h}</sup> = ${2**h} cím → ${cap} gép</span>
+      <span class="track"><i class="${ok?'ok':'no'}" style="width:${cap/maxCap*100}%"></i><em style="left:${s.need/maxCap*100}%"></em></span>
+      <span class="${ok?'tok':'tno'}">${ok?'elég':'kevés'}</span></div>`);}
+  const prevSegs=order.slice(0,cur),total=2**(32-P.bp);
+  const barViz=`<div class="bar">${prevSegs.map(x=>`<div class="seg" style="width:${x.block/total*100}%;background:${x.color}">${x.block/total>.1?x.name:''}</div>`).join('')}<div class="seg qseg" style="width:${s.block/total*100}%">?</div></div>
+    <div class="legend"><span>${P.base}</span><span>${toIp(toInt(P.base)+total-1)}</span></div>`;
+  const addr=(k,txt)=>`${txt}${cellsHtml(s,k)}`;
   return {
-   h:`<p><b>Mit keresünk?</b> Minden alhálózat mérete 2 hatványa: 4, 8, 16, 32, 64, 128, 256, 512… Azt keressük, melyik a <b>legkisebb</b> ezek közül, amibe az összes gép belefér.</p>
-      <p><b>1.</b> ${s.need} gép kell. Adj hozzá <b>2</b>-t, mert 2 címet egy gép sem kaphat meg: az első a hálózat „neve” (hálózati cím), az utolsó a broadcast. Tehát <b>${s.need} + 2 = ${s.need+2}</b> cím kell összesen.</p>
-      <p><b>2.</b> Menj végig a soron: 4, 8, 16, 32, 64, 128, 256, 512… Melyik az <b>első</b>, ami legalább ${s.need+2}?</p>
-      <p><b>3.</b> Az a szám 2-nek hányadik hatványa? (Például 64 = 2·2·2·2·2·2 = 2<sup>6</sup>, ott h = 6.) Ezt a kitevőt írd be.</p>`,
-   p:`<p><b>Mit jelent a prefix?</b> Az IP cím 32 bitből áll. A bitek egy része azt mondja meg, <i>melyik hálózat</i>, a többi azt, hogy <i>melyik gép</i> a hálózaton belül. A prefix a hálózati bitek száma.</p>
-      <p><b>Számold így:</b> az előző mezőben kiszámoltad, hány bit kell a gépeknek (h). A maradék a hálózaté: <b>32 − h</b>.</p>
-      <p class="muted">Példa: ha h = 5, akkor 32 − 5 = 27, tehát /27.</p>`,
-   mask:maskSteps(s.p),
-   net: s.prev?`<p><b>Hol kezdődik ez az alhálózat?</b> Az alhálózatokat szorosan egymás után rakjuk, mint dobozokat a polcon, hézag nélkül. Az új ott kezdődik, ahol az előző véget ért.</p>
-      <p><b>Számold így:</b> az előző alhálózat (${s.prev.name}) utolsó címe, a broadcastja: <code>${toIp(s.prev.bc)}</code> (lent a táblázatban is látod). Ehhez adj hozzá <b>1</b>-et.</p>
-      <p class="muted">Ha az utolsó szám 255, akkor +1 után 0 lesz, az előtte lévő szám pedig 1-gyel nő (mint az órán: 59 perc után új óra jön). Pl. 10.0.1.255 + 1 = 10.0.2.0.</p>`
-     :`<p><b>Hol kezdődik ez az alhálózat?</b> Ez a legnagyobb, ezért ez megy legelőre. A kapott hálózat legelső címétől indul.</p>
-      <p><b>Nézd meg:</b> a feladat tetején ott a kiinduló hálózat címe. Ez az alhálózat pontosan ott kezdődik (a /prefixet ne írd hozzá, csak a címet).</p>`,
-   first:`<p><b>Miért nem a hálózati cím az első?</b> A hálózati cím az egész alhálózat „neve”, ezt gép nem kaphatja meg.</p>
-      <p><b>Számold így:</b> vedd a hálózati címet, és az utolsó számához adj hozzá <b>1</b>-et.</p>
-      <p class="muted">Példa: 192.168.5.64 → 192.168.5.65</p>`,
-   bc:`<p><b>Mi a broadcast?</b> Az alhálózat legutolsó címe. Erre a címre küldött üzenetet minden gép megkapja a hálózatban.</p>
-      <p><b>Számold így:</b> az alhálózat a hálózati címtől indul, és pontosan <b>blokkméret</b> darab címből áll (a blokkméret az a 2-hatvány, amit az első mezőnél találtál). Mivel az elsőt is beleszámoljuk, a végét így kapod: <b>hálózati cím + (blokkméret − 1)</b>.</p>
-      <p class="muted">Példa: 192.168.5.64-től indul egy 32-es blokk: .64, .65, … , .95. A 64 + 31 = 95, tehát a broadcast 192.168.5.95.${s.block>=256?'<br>Nálad a blokk legalább 256, ezért a 3. szám is nő: minden 256 cím egyel növeli a 3. számot.':''}</p>`,
-   last:`<p><b>Miért nem a broadcast az utolsó?</b> A broadcast foglalt cím, gép nem kaphatja meg. Az utolsó gép közvetlenül előtte van.</p>
-      <p><b>Számold így:</b> broadcast cím utolsó száma <b>− 1</b>.</p>
-      <p class="muted">Példa: 192.168.5.95 → 192.168.5.94</p>`
+   h:`<p><b>Mit keresünk?</b> A legkisebb blokkot, amibe ${s.need} gép belefér. Minden sor egy lehetséges méret. A sáv azt mutatja, hány gép fér bele, a <b>függőleges vonal</b> a ${s.need} gép, ennyi kell.</p>
+      <div class="ladder">${ladder.join('')}</div>
+      <p>Keresd meg <b>az első sort, ahol a sáv túléri a vonalat</b>. Abban a sorban a h a válasz.</p>
+      <p class="muted">Miért 2<sup>h</sup> − 2? A blokk első címe a hálózati cím, az utolsó a broadcast. Ezt a kettőt gép nem kaphatja meg.</p>`,
+   p:`<p><b>Mit jelent a prefix?</b> A 32 bitből jobbról h darab a gépeké (narancs), a többi a hálózaté (kék). A prefix a <b>kék bitek száma</b>.</p>
+      <div class="mb-ctrl"><label>Állítsd be a h-t, amit az előző mezőben kiszámoltál: <b class="mono" data-out="p">h = 8</b><input type="range" min="2" max="10" value="8" data-viz="p"></label></div>
+      <div data-box="p"></div>`,
+   mask:`<p><b>A maszk a prefix számokkal leírva.</b> Elölről annyi 1-es, amennyi a prefix, a többi 0. Minden csoportban összeadod az 1-esek feletti értékeket (128, 64, 32…).</p>
+      <div class="mb-ctrl"><label>Állítsd be a prefixet, amit kiszámoltál: <b class="mono" data-out="mask">/24</b><input type="range" min="8" max="32" value="24" data-viz="mask"></label></div>
+      <div data-box="mask"></div>`,
+   net:s.prev?`<p><b>Hol kezdődik?</b> Az alhálózatok szorosan egymás után jönnek. A színes részek a már kész alhálózatok, a <b>?</b> az új:</p>${barViz}
+      <div class="nl"><div class="res">${toIp(s.prev.bc)}<small>${s.prev.name} broadcastja (foglalt)</small></div><div class="dots">+1 →</div><div class="qbox">?<small>új hálózati cím</small></div></div>
+      <p>Az új az előző utolsó címe után következik, tehát az előző broadcastjához adj <b>1</b>-et.</p>
+      <p class="muted">Ha az utolsó szám 255, a +1 után 0 lesz, és az előtte lévő szám nő 1-gyel. Pl. 10.0.1.255 + 1 = 10.0.2.0</p>`
+     :`<p><b>Hol kezdődik?</b> Ez a legnagyobb alhálózat, ezért legelőre kerül (a <b>?</b> helyre):</p>${barViz}
+      <p>A sáv bal széle a kiinduló hálózat első címe. Nézd meg a feladat tetején, és írd be a / nélkül.</p>`,
+   first:addr('first',`<p><b>Az első gép</b> a kiemelt kocka: a hálózati cím utáni első cím, tehát a hálózati címhez <b>+1</b>.</p>`),
+   bc:addr('bc',`<p><b>A broadcast</b> a kiemelt kocka: a blokk legutolsó címe. A hálózati címhez <b>blokk − 1</b>-et adsz (nem a blokkot, mert az első kocka a +0).</p>${s.block>=256?'<p class="muted">Nálad a blokk legalább 256, ezért a 3. szám is nő: minden 256 cím 1-gyel növeli.</p>':''}`),
+   last:addr('last',`<p><b>Az utolsó gép</b> a kiemelt kocka: közvetlenül a broadcast előtt. Vedd a broadcastot, és vonj ki belőle <b>1</b>-et.</p>`)
   };
+}
+
+function initViz(f){
+  const draw=el=>{const k=el.dataset.viz,v=+el.value,box=f.querySelector(`[data-box="${k}"]`),out=f.querySelector(`[data-out="${k}"]`);
+    if(k==='p'){out.textContent='h = '+v;const st=bitStrip(32-v,false);
+      box.innerHTML=st.html.replace(/class="bit "/g,'class="bit"')+`<div class="calc">narancs (gép) bitek: <b>${v}</b><br>kék (hálózat) bitek: 32 − ${v} = <b>${32-v}</b> → ez lenne a prefix</div>`;}
+    else{out.textContent='/'+v;const st=bitStrip(v,true);box.innerHTML=st.html+`<div class="calc">${st.lines.join('<br>')}<br>maszk: <b>${toIp(maskOf(v))}</b></div>`;}};
+  f.querySelectorAll('[data-viz]').forEach(draw);
+  f.addEventListener('input',e=>{if(e.target.dataset.viz)draw(e.target)});
 }
 
 function feedback(s,k,v){
@@ -376,6 +414,7 @@ function renderSub(){
     <div class="toolbar"><button class="primary" type="submit">Ellenőrzés</button></div>
     <div id="subMsg"></div></form>`;
   const f=$('#f');
+  initViz(f);
   f.onclick=e=>{const b=e.target.closest('[data-tip]');if(b){const t=$('#tip-'+b.dataset.tip);t.hidden=!t.hidden}
     const r=e.target.closest('[data-reveal]');if(r){const k=r.dataset.reveal,el=$('#rv-'+k);el.hidden=false;el.innerHTML=`A válasz: <b>${k==='p'?'/':''}${answer(s,k)}</b>. Írd be te, és nézd meg még egyszer a lépéseket, hogy miért ez.`}};
   f.onsubmit=e=>{e.preventDefault();check()};
