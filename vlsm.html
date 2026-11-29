@@ -73,53 +73,104 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .step.fin{border-color:var(--ok);color:var(--ok)}
 @media (max-width:560px){.field{grid-template-columns:1fr auto}.field input{grid-column:1/2}.field label{grid-column:1/-1}}
 @media (prefers-reduced-motion:no-preference){.msg,.tip{animation:in .2s ease-out}@keyframes in{from{opacity:.4;transform:translateY(-3px)}}}
+.learn{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card p{max-width:68ch}
+.big{font-size:1.05rem}
+.ipbig{font-family:var(--mono);font-size:1.5rem;font-weight:600;letter-spacing:.02em}
+.ipbig .n{color:var(--net)} .ipbig .h{color:var(--host)}
+.walk-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.walk-body{min-height:220px;display:flex;flex-direction:column;gap:10px}
+.calc{font-family:var(--mono);background:var(--bg);border-radius:6px;padding:10px 12px;line-height:1.8;overflow-x:auto}
+.calc b{color:var(--accent)}
+.nl{display:flex;gap:4px;flex-wrap:wrap}
+.nl div{border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-family:var(--mono);font-size:.85rem;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.nl div small{font-family:var(--body);font-size:.72rem;color:var(--muted)}
+.nl .res{background:var(--bad-soft);border-color:var(--bad)}
+.nl .use{background:var(--ok-soft);border-color:var(--ok)}
+.nl .dots{border:none;color:var(--muted);justify-content:center}
+.progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.ex td.why{font-family:var(--body);white-space:normal;min-width:220px;color:var(--muted)}
+.pow{display:flex;flex-wrap:wrap;gap:6px}
+.pow span{font-family:var(--mono);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:.85rem}
+.pow span b{color:var(--accent)}
 </style>
 
 <div class="wrap">
 <header>
   <span class="label">Hálózatok · alhálózatra bontás</span>
   <h1>VLSM gyakorló</h1>
-  <p class="muted">Először fusd át a 6 rövid alapot (kattints rájuk), aztán lent megcsinálod a feladatot lépésről lépésre. Minden mezőnél van egy <b>?</b> gomb, ami elmagyarázza, hogyan kell kiszámolni. A választ nem mondja meg, azt te számolod ki.</p>
+  <p class="muted">Olvasd végig a Tanulás részt (a 4. pontban egy teljes példát lapozhatsz végig), aztán lent a Gyakorlásban megcsinálod te is. Minden mezőnél van egy <b>?</b> gomb, ami elmagyarázza, hogyan kell kiszámolni. A választ nem mondja meg, azt te számolod ki.</p>
 </header>
 
-<section class="lesson" aria-label="Alapok">
-  <details open><summary>1. Mi az IP cím?</summary>
-    <p>4 szám, pontokkal elválasztva, pl. <code>192.168.1.70</code>. Mindegyik szám (oktett) 0–255 lehet, mert 8 bitből áll. Összesen <b>32 bit</b>.</p>
+<section class="learn" aria-label="Tanulás">
+  <h2>Tanulás</h2>
+
+  <div class="card">
+    <h3>1. Mi az az IP cím? (hasonlat)</h3>
+    <p class="big">Képzeld el, hogy az IP cím egy <b>lakcím</b>: van benne egy <span class="b-n">utca</span> és egy <span class="b-h">házszám</span>.</p>
+    <div class="ipbig"><span class="n">192.168.1</span>.<span class="h">70</span></div>
+    <p>Itt a <span class="b-n">192.168.1</span> az „utca” (ez a <b>hálózat</b>), a <span class="b-h">70</span> a „házszám” (ez a <b>gép</b> a hálózaton belül). Ugyanabban az utcában lévő gépek közvetlenül tudnak egymással beszélni.</p>
+    <p>A gép valójában 32 db 0-t és 1-est lát. 4 csoport van, mindegyik 8 bit, ezért egy szám 0 és 255 között lehet:</p>
     <div class="bits" id="demoBits"></div>
-    <p>A cím eleje a <span class="b-n">hálózat</span>, a vége a <span class="b-h">host</span> (gép) rész.</p>
-  </details>
-  <details open><summary>2. Prefix (/26) és maszk</summary>
-    <p>A <code>/26</code> azt jelenti: az első <b>26 bit</b> a hálózat, a maradék 32 − 26 = <b>6 bit</b> a host rész.</p>
-    <p>A maszk ugyanez leírva: 26 db 1-es, utána 0-k → <code>255.255.255.192</code>.</p>
-    <p>Trükk: utolsó oktett = 256 − blokkméret. /26-nál a blokk 64, tehát 256 − 64 = 192.</p>
-  </details>
-  <details open><summary>3. Blokkméret és hostok</summary>
-    <p>Ha <b>h</b> host bited van, az alhálózat <b>2<sup>h</sup></b> címből áll (ez a blokkméret).</p>
-    <p>Ebből 2 foglalt: az első a <b>hálózati cím</b>, az utolsó a <b>broadcast</b>. Gépnek marad: <b>2<sup>h</sup> − 2</b>.</p>
-    <p>Pl. h = 6 → 64 cím → 62 gép.</p>
-  </details>
-  <details open><summary>4. Hálózati, első, utolsó, broadcast</summary>
-    <p>Hálózati cím = a blokk eleje.<br>Első host = hálózati + 1.<br>Broadcast = hálózati + blokk − 1.<br>Utolsó host = broadcast − 1.</p>
-    <p>Pl. <code>192.168.1.64/26</code>: első .65, utolsó .126, broadcast .127.</p>
-  </details>
-  <details open><summary>5. Mi a VLSM?</summary>
-    <p>Variable Length Subnet Mask: minden alhálózat <b>akkora, amekkora kell</b>, nem egyforma. Így nem pazarlunk címet.</p>
-    <p><b>Szabály:</b> mindig a <b>legnagyobb</b> igénnyel kezdünk, és az alhálózatokat egymás után, hézag nélkül rakjuk le.</p>
-  </details>
-  <details open><summary>6. A menet, minden alhálózatra</summary>
-    <p>① Hány gép kell? +2 → keresd a legkisebb 2-hatványt, ami elég → ez a blokk, a kitevő a <b>h</b>.<br>② Prefix = 32 − h.<br>③ Maszk a prefixből.<br>④ Hálózati cím = előző broadcast + 1.<br>⑤ Első, utolsó, broadcast.</p>
+    <p><b>A kérdés mindig az, hogy hol a határ az utca és a házszám között.</b> Ezt mondja meg a <code>/szám</code> (prefix). A <code>/24</code> azt jelenti: az első 24 bit az utca, a maradék 8 bit a házszám.</p>
+  </div>
+
+  <div class="card">
+    <h3>2. Mekkora egy alhálózat?</h3>
+    <p>Ha a házszámra <b>h</b> bit jut, akkor <b>2<sup>h</sup></b> különböző házszám van. Ez az alhálózat mérete (blokkméret). Mindig 2 hatványa:</p>
+    <div class="pow"><span>h=2 → <b>4</b></span><span>h=3 → <b>8</b></span><span>h=4 → <b>16</b></span><span>h=5 → <b>32</b></span><span>h=6 → <b>64</b></span><span>h=7 → <b>128</b></span><span>h=8 → <b>256</b></span><span>h=9 → <b>512</b></span></div>
+    <p><b>2 cím mindig foglalt, ezeket gép nem kaphatja meg:</b></p>
+    <p>• az <b>első</b> cím a <b>hálózati cím</b>: ez az utca neve, a hálózat azonosítója,<br>• az <b>utolsó</b> cím a <b>broadcast</b>: ez olyan, mint egy hangosbemondó, amit az utcában mindenki hall.</p>
+    <p>Ezért gépnek <b>2<sup>h</sup> − 2</b> cím marad. Például egy 32-es blokkban 30 gép fér el.</p>
+    <div class="nl"><div class="res">.64<small>hálózati cím</small></div><div class="use">.65<small>1. gép</small></div><div class="use">.66<small>2. gép</small></div><div class="dots">…</div><div class="use">.94<small>30. gép</small></div><div class="res">.95<small>broadcast</small></div></div>
+  </div>
+
+  <div class="card">
+    <h3>3. Mi a VLSM, és miért kell?</h3>
+    <p>Adnak egy nagy címtartományt (pl. <code>192.168.10.0/24</code> = 256 cím), és fel kell osztani több kisebb hálózatra, például irodának, labornak és vendégeknek.</p>
+    <p>VLSM = <b>mindenki akkora darabot kap, amekkora neki kell</b>. Olyan, mint amikor pizzát vágsz: aki nagyon éhes, nagy szeletet kap, aki kevésbé, kicsit. Így semmi nem megy kárba.</p>
+    <p><b>Két szabály:</b> ① a <b>legnagyobb</b> igénnyel kezdünk, ② a darabokat <b>hézag nélkül, egymás után</b> rakjuk le.</p>
+  </div>
+
+  <div class="card" id="walk">
+    <h3>4. Egy teljes példa, lépésről lépésre</h3>
+    <p class="muted">Lapozz a gombokkal. Minden lépésnél pontosan látod, mit miért csinálunk.</p>
+    <div class="progress"><i id="wProg"></i></div>
+    <div class="walk-body" id="wBody"></div>
+    <div><div class="label" style="margin-bottom:6px">A 256 cím kiosztása eddig</div><div class="bar" id="wBar"></div><div class="legend"><span>192.168.10.0</span><span>192.168.10.255</span></div></div>
+    <div class="walk-nav"><button id="wPrev">← Előző</button><button class="primary" id="wNext">Következő →</button><span class="muted" id="wCount"></span></div>
+  </div>
+
+  <div class="card">
+    <h3>5. Még példák: mekkora blokk kell?</h3>
+    <p>Mindig ugyanaz a recept: <b>gép + 2</b> → keresd meg az első 2-hatványt, ami legalább ekkora → a kitevő a <b>h</b> → a prefix <b>32 − h</b>.</p>
+    <div class="tablewrap"><table class="ex"><thead><tr><th>Gép</th><th>+2</th><th>Blokk</th><th>h</th><th>Prefix</th><th>Maszk</th><th>Miért?</th></tr></thead><tbody id="exSize"></tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>6. Még példák: a maszk kiszámolása</h3>
+    <p>A prefix = hány db 1-es bit van elölről. Minden 8 db 1-es egy <b>255</b>. Ami a végén megmarad (1–7 bit), az egy „törött” oktett lesz: <b>256 − blokk</b>, ahol a blokk = 2<sup>(8 − maradék)</sup>. Utána minden 0.</p>
+    <div class="calc" id="exMask"></div>
+  </div>
+
+  <div class="card">
+    <h3>7. Még példák: címek egy alhálózatban</h3>
+    <p>Ha tudod a hálózati címet és a blokkméretet, a többi egyszerű összeadás:</p>
+    <div class="calc">első gép = hálózati + 1<br>broadcast = hálózati + blokk − 1<br>utolsó gép = broadcast − 1</div>
+    <div id="exAddr" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+
+  <details class="card"><summary class="label" style="cursor:pointer">Puska: 2 hatványai táblázat (kattints)</summary>
+    <div class="tablewrap"><table id="cheat"><thead><tr><th>host bit (h)</th><th>blokk (2^h)</th><th>gép (2^h−2)</th><th>prefix</th><th>maszk</th></tr></thead><tbody></tbody></table></div>
   </details>
 </section>
 
-<section aria-label="Puska">
-  <details><summary class="label" style="cursor:pointer">Puska: 2 hatványai (kattints)</summary>
-    <div class="tablewrap" style="margin-top:8px"><table id="cheat"><thead><tr><th>host bit (h)</th><th>blokk (2^h)</th><th>gép (2^h−2)</th><th>prefix</th><th>maszk</th></tr></thead><tbody></tbody></table></div>
-  </details>
-</section>
 
 <section class="task" aria-label="Feladat">
   <div class="toolbar">
-    <h2 style="margin-right:auto">Feladat</h2>
+    <h2 style="margin-right:auto">Gyakorlás</h2>
     <label for="level" class="muted">Szint</label>
     <select id="level">
       <option value="easy">Könnyű (/24, 3 alháló)</option>
@@ -157,6 +208,7 @@ function bitsHtml(ip,p){
   return out;
 }
 $('#demoBits').innerHTML=bitsHtml('192.168.1.70',26)+'<span class="muted">← /26 példa</span>';
+
 
 (function cheat(){let r='';for(let h=1;h<=10;h++){const p=32-h;r+=`<tr><td>${h}</td><td>${2**h}</td><td>${Math.max(0,2**h-2)}</td><td>/${p}</td><td>${toIp(maskOf(p))}</td></tr>`}$('#cheat tbody').innerHTML=r})();
 
@@ -340,6 +392,64 @@ function renderDone(){
    <button class="primary" id="again" style="margin-top:10px">Új feladat</button>`;
   $('#again').onclick=start;renderSteps();
 }
+
+(function learn(){
+  // --- 5. blokkméret példák
+  const sizeEx=[[2,'Router–router kapcsolat: csak 2 gép. 2+2=4, és a 4 pont 2². Ez a legkisebb hasznos blokk.'],
+    [6,'6+2=8, és a 8 pont 2³, tehát éppen belefér.'],[7,'7+2=9. A 8 már kevés (csak 6 gép fér bele), ezért a következő: 16.'],
+    [14,'14+2=16 = 2⁴, pont belefér.'],[25,'25+2=27. A 16 kevés, a 32 az első, ami elég.'],[30,'30+2=32 = 2⁵, pont belefér.'],
+    [50,'50+2=52. A 32 kevés, a 64 elég.'],[100,'100+2=102. A 64 kevés, a 128 elég.'],[200,'200+2=202. A 128 kevés, a 256 elég.'],[300,'300+2=302. A 256 kevés, ezért 512 kell. Ez már nagyobb, mint egy teljes utolsó oktett!']];
+  $('#exSize').innerHTML=sizeEx.map(([n,w])=>{const h=hostBits(n);return `<tr><td>${n}</td><td>${n+2}</td><td>${2**h}</td><td>${h}</td><td>/${32-h}</td><td>${toIp(maskOf(32-h))}</td><td class="why">${w}</td></tr>`}).join('');
+  // --- 6. maszk példák
+  $('#exMask').innerHTML=[24,25,26,27,28,30,23,22].map(p=>{const k=Math.floor(p/8),r=p%8;
+    const parts=Array(k).fill('8');if(r)parts.push(r);
+    const step=r?`${k} db 255, maradék ${r} bit → 256 − 2<sup>${8-r}</sup> = 256 − ${2**(8-r)} = ${256-2**(8-r)}`:`${k} db 255, nincs maradék`;
+    return `<b>/${p}</b>: ${p} = ${parts.join(' + ')} → ${step} → <b>${toIp(maskOf(p))}</b>`}).join('<br>');
+  // --- 7. cím példák
+  const addrEx=[['192.168.1.0',26,'Egyszerű eset.'],['192.168.1.128',27,''],['10.0.0.200',29,'Kicsi, 8-as blokk.'],['192.168.5.252',30,'Router link: csak 2 gép.'],['172.16.4.0',23,'Nagy blokk: 512 cím. Átcsordul a 3. oktettbe! 512 cím = 2 × 256, tehát a 3. szám 4-ről 5-re nő.']];
+  $('#exAddr').innerHTML=addrEx.map(([ip,p,note])=>{const n=toInt(ip),b=2**(32-p),bc=n+b-1;
+    return `<div><p><b>${ip}/${p}</b>: blokk = 2<sup>${32-p}</sup> = ${b} cím. ${note}</p>
+     <div class="calc">első = ${ip} + 1 = <b>${toIp(n+1)}</b><br>broadcast = ${ip} + ${b-1} = <b>${toIp(bc)}</b><br>utolsó = ${toIp(bc)} − 1 = <b>${toIp(bc-1)}</b></div>
+     <div class="nl"><div class="res">${toIp(n)}<small>hálózati</small></div><div class="use">${toIp(n+1)}<small>első gép</small></div><div class="dots">…</div><div class="use">${toIp(bc-1)}<small>utolsó gép</small></div><div class="res">${toIp(bc)}<small>broadcast</small></div></div></div>`}).join('');
+
+  // --- 4. végigvezetett példa
+  const W=[{name:'Iroda',need:50},{name:'Labor',need:20},{name:'Vendég',need:10},{name:'Router-link',need:2}];
+  let ptr=toInt('192.168.10.0');
+  W.forEach((s,i)=>{s.h=hostBits(s.need);s.block=2**s.h;s.p=32-s.h;s.net=ptr;s.bc=ptr+s.block-1;s.color=COLORS[i];s.prev=W[i-1];ptr+=s.block});
+  const steps=[{done:0,html:`<h3>A feladat</h3><p>Kaptuk a <code>192.168.10.0/24</code> hálózatot. A /24 azt jelenti, hogy 32 − 24 = 8 bit jut a gépekre, ez 2<sup>8</sup> = <b>256 cím</b> (192.168.10.0-tól 192.168.10.255-ig).</p>
+      <p>Ezt kell felosztani 4 részre:</p><div class="calc">Labor: 20 gép<br>Router-link: 2 gép<br>Iroda: 50 gép<br>Vendég: 10 gép</div><p>Minden részhez ki kell számolni: prefix, maszk, hálózati cím, első gép, utolsó gép, broadcast.</p>`},
+    {done:0,html:`<h3>1. lépés: sorrend</h3><p>Csökkenő sorrendbe tesszük őket gépszám szerint, a legnagyobb jön először:</p><div class="calc">1. Iroda: 50<br>2. Labor: 20<br>3. Vendég: 10<br>4. Router-link: 2</div>
+      <p><b>Miért?</b> A nagy darabok csak „kerek” helyen kezdődhetnek (a 64-es blokk csak 0-n, 64-en, 128-on, 192-n). Ha a nagyokat tesszük le először, a kicsik utánuk mindig jó helyre esnek, és nem marad lyuk.</p>`}];
+  W.forEach((s,i)=>{const ip=toIp(s.net),k=Math.floor(s.p/8),r=s.p%8;
+    steps.push({done:i,html:`<h3>${s.name} (${s.need} gép): mekkora blokk kell?</h3>
+      <p>${s.need} gép kell, plusz 2 foglalt cím (hálózati és broadcast):</p>
+      <div class="calc">${s.need} + 2 = <b>${s.need+2}</b> cím kell</div>
+      <p>Végigmegyünk a 2-hatványokon, és keressük az elsőt, ami legalább ${s.need+2}:</p>
+      <div class="calc">${[2,3,4,5,6,7].map(h=>`2<sup>${h}</sup> = ${2**h} ${2**h>=s.need+2?(h===s.h?'≥ '+(s.need+2)+' ✔ <b>ez az!</b>':''):'< '+(s.need+2)+' ✘ kevés'}`).filter((x,j)=>j+2<=s.h).join('<br>')}</div>
+      <p>Tehát a blokk <b>${s.block}</b> cím, és <b>h = ${s.h}</b> bit jut a gépekre. Ebbe ${s.block-2} gép fér, ${s.need} kell, tehát ${s.block-2-s.need} tartalék marad.</p>`});
+    steps.push({done:i,html:`<h3>${s.name}: prefix és maszk</h3>
+      <p><b>Prefix:</b> 32 bitből ${s.h} kell a gépeknek, a többi a hálózaté:</p><div class="calc">32 − ${s.h} = <b>/${s.p}</b></div>
+      <p>Bitekben (kék = hálózat, narancs = gépek):</p><div class="bits">${bitsHtml(ip,s.p)}</div>
+      <p><b>Maszk:</b> ${s.p} db 1-es elölről. ${s.p} = 8 + 8 + 8 + ${r}, tehát három 255, aztán a maradék ${r} bit:</p>
+      <div class="calc">256 − blokk = 256 − ${s.block} = <b>${256-s.block}</b><br>maszk = <b>${toIp(maskOf(s.p))}</b></div>
+      <p class="muted">Ellenőrzés: ${r} db 1-es bit = ${bin8(256-s.block)} = ${256-s.block}. Ugyanaz jött ki!</p>`});
+    steps.push({done:i+1,html:`<h3>${s.name}: a címek</h3>
+      <p><b>Hálózati cím:</b> ${s.prev?`közvetlenül az előző (${s.prev.name}) után kezdődik: az ő broadcastja ${toIp(s.prev.bc)}, ehhez +1 → <b>${ip}</b>.`:`ez az első darab, tehát a tartomány legelején kezdődik: <b>${ip}</b>.`}</p>
+      <div class="calc">első gép   = ${ip} + 1 = <b>${toIp(s.net+1)}</b><br>broadcast  = ${ip} + (${s.block} − 1) = .${s.net&255} + ${s.block-1} = <b>${toIp(s.bc)}</b><br>utolsó gép = ${toIp(s.bc)} − 1 = <b>${toIp(s.bc-1)}</b></div>
+      <div class="nl"><div class="res">${ip}<small>hálózati</small></div><div class="use">${toIp(s.net+1)}<small>első gép</small></div><div class="dots">…</div><div class="use">${toIp(s.bc-1)}<small>utolsó gép</small></div><div class="res">${toIp(s.bc)}<small>broadcast</small></div></div>
+      <p>✔ <b>${s.name}: ${ip}/${s.p}</b> kész. ${W[i+1]?`A következő (${W[i+1].name}) a ${toIp(s.bc+1)} címen fog kezdődni.`:''}</p>`});
+  });
+  steps.push({done:4,html:`<h3>Kész! Az összes eredmény</h3>
+    <div class="tablewrap"><table><thead><tr><th>Név</th><th>Hálózati</th><th>Maszk</th><th>Első</th><th>Utolsó</th><th>Broadcast</th></tr></thead><tbody>${W.map(s=>`<tr><td>${s.name}</td><td>${toIp(s.net)}/${s.p}</td><td>${toIp(maskOf(s.p))}</td><td>${toIp(s.net+1)}</td><td>${toIp(s.bc-1)}</td><td>${toIp(s.bc)}</td></tr>`).join('')}</tbody></table></div>
+    <p>Felhasználtunk ${ptr-toInt('192.168.10.0')} címet a 256-ból. A ${toIp(ptr)}-től a .255-ig szabad, ide később új alhálózatok kerülhetnek.</p>
+    <p><b>Most próbáld meg te!</b> Lent a Gyakorlás részben ugyanezt kell csinálnod más számokkal.</p>`});
+  let w=0;
+  function show(){const st=steps[w];$('#wBody').innerHTML=st.html;$('#wCount').textContent=`${w+1} / ${steps.length}`;
+    $('#wProg').style.width=((w+1)/steps.length*100)+'%';$('#wPrev').disabled=w===0;$('#wNext').disabled=w===steps.length-1;
+    $('#wBar').innerHTML=W.slice(0,st.done).map(s=>`<div class="seg" style="width:${s.block/256*100}%;background:${s.color}">${s.block>=32?s.name:''}</div>`).join('');}
+  $('#wPrev').onclick=()=>{if(w>0){w--;show()}};$('#wNext').onclick=()=>{if(w<steps.length-1){w++;show()}};
+  show();
+})();
 
 $('#newBtn').onclick=start;$('#level').onchange=start;
 start();
