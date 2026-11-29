@@ -1,0 +1,314 @@
+<title>VLSM gyakorló</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: egy oszlop – rövid lecke, majd lépésről lépésre feladat, alatta címtér-sáv és eredménytábla */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d6dde4;
+  --accent:#0f6e8c; --accent-soft:#dcedf3; --ok:#1d7a46; --ok-soft:#dff3e7; --bad:#b3261e; --bad-soft:#fbe4e2;
+  --net:#0f6e8c; --host:#c9862b;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10161c; --panel:#18212a; --fg:#e4eaf0; --muted:#97a6b4; --line:#2c3a47;
+  --accent:#4cb3d4; --accent-soft:#16323d; --ok:#5cc98a; --ok-soft:#163223; --bad:#f08079; --bad-soft:#3a1b19;
+  --net:#4cb3d4; --host:#e0a756; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161c; --panel:#18212a; --fg:#e4eaf0; --muted:#97a6b4; --line:#2c3a47;
+  --accent:#4cb3d4; --accent-soft:#16323d; --ok:#5cc98a; --ok-soft:#163223; --bad:#f08079; --bad-soft:#3a1b19;
+  --net:#4cb3d4; --host:#e0a756; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+.wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:2rem} h2{font-size:1.35rem} h3{font-size:1.05rem}
+p{margin:0} .muted{color:var(--muted)}
+code,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+header{display:flex;flex-direction:column;gap:8px}
+.lesson{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.lesson details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.lesson summary{cursor:pointer;font-weight:600;font-family:var(--display)}
+.lesson details[open] summary{margin-bottom:8px}
+.lesson details p+p{margin-top:8px}
+.bits{display:flex;flex-wrap:wrap;gap:2px 8px;font-family:var(--mono);font-size:.85rem;margin-top:6px}
+.bits span.o{display:inline-flex;gap:1px}
+.b-n{color:var(--net);font-weight:600} .b-h{color:var(--host);font-weight:600}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-weight:500;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:7px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button.sel{background:var(--accent-soft);border-color:var(--accent)}
+select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.given{background:var(--accent-soft);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--mono)}
+.chip.done{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);cursor:default}
+.msg{padding:10px 12px;border-radius:8px;font-size:.92rem}
+.msg.ok{background:var(--ok-soft);color:var(--ok)} .msg.bad{background:var(--bad-soft);color:var(--bad)}
+.msg.info{background:var(--accent-soft)}
+.fields{display:flex;flex-direction:column;gap:12px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:6px 10px;align-items:center;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.field label{font-weight:500}
+.field label small{display:block;color:var(--muted);font-weight:400;font-size:.82rem}
+.field input{font-family:var(--mono);font-size:.95rem;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;box-sizing:border-box}
+.field input.good{border-color:var(--ok);background:var(--ok-soft)}
+.field input.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.field .tip{grid-column:1/-1;background:var(--bg);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 6px 6px 0;font-size:.9rem}
+.field .tip p+p{margin-top:6px}
+.qbtn{padding:5px 10px;font-size:.85rem}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 6px,var(--panel) 6px,var(--panel) 12px)}
+.seg{display:flex;align-items:center;justify-content:center;font-size:.72rem;font-family:var(--mono);color:#fff;overflow:hidden;white-space:nowrap;border-right:1px solid var(--panel)}
+.legend{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.75rem;color:var(--muted)}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.step{font-size:.78rem;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.step.now{border-color:var(--accent);color:var(--accent);font-weight:600}
+.step.fin{border-color:var(--ok);color:var(--ok)}
+@media (max-width:560px){.field{grid-template-columns:1fr auto}.field input{grid-column:1/2}.field label{grid-column:1/-1}}
+@media (prefers-reduced-motion:no-preference){.msg,.tip{animation:in .2s ease-out}@keyframes in{from{opacity:.4;transform:translateY(-3px)}}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="label">Hálózatok · alhálózatra bontás</span>
+  <h1>VLSM gyakorló</h1>
+  <p class="muted">Először fusd át a 6 rövid alapot (kattints rájuk), aztán lent megcsinálod a feladatot lépésről lépésre. Minden mezőnél van <b>?</b> gomb: megmutatja, hogyan kell kiszámolni.</p>
+</header>
+
+<section class="lesson" aria-label="Alapok">
+  <details open><summary>1. Mi az IP cím?</summary>
+    <p>4 szám, pontokkal elválasztva, pl. <code>192.168.1.70</code>. Mindegyik szám (oktett) 0–255 lehet, mert 8 bitből áll. Összesen <b>32 bit</b>.</p>
+    <div class="bits" id="demoBits"></div>
+    <p>A cím eleje a <span class="b-n">hálózat</span>, a vége a <span class="b-h">host</span> (gép) rész.</p>
+  </details>
+  <details open><summary>2. Prefix (/26) és maszk</summary>
+    <p>A <code>/26</code> azt jelenti: az első <b>26 bit</b> a hálózat, a maradék 32 − 26 = <b>6 bit</b> a host rész.</p>
+    <p>A maszk ugyanez leírva: 26 db 1-es, utána 0-k → <code>255.255.255.192</code>.</p>
+    <p>Trükk: utolsó oktett = 256 − blokkméret. /26-nál a blokk 64, tehát 256 − 64 = 192.</p>
+  </details>
+  <details open><summary>3. Blokkméret és hostok</summary>
+    <p>Ha <b>h</b> host bited van, az alhálózat <b>2<sup>h</sup></b> címből áll (ez a blokkméret).</p>
+    <p>Ebből 2 foglalt: az első a <b>hálózati cím</b>, az utolsó a <b>broadcast</b>. Gépnek marad: <b>2<sup>h</sup> − 2</b>.</p>
+    <p>Pl. h = 6 → 64 cím → 62 gép.</p>
+  </details>
+  <details open><summary>4. Hálózati, első, utolsó, broadcast</summary>
+    <p>Hálózati cím = a blokk eleje.<br>Első host = hálózati + 1.<br>Broadcast = hálózati + blokk − 1.<br>Utolsó host = broadcast − 1.</p>
+    <p>Pl. <code>192.168.1.64/26</code>: első .65, utolsó .126, broadcast .127.</p>
+  </details>
+  <details open><summary>5. Mi a VLSM?</summary>
+    <p>Variable Length Subnet Mask: minden alhálózat <b>akkora, amekkora kell</b>, nem egyforma. Így nem pazarlunk címet.</p>
+    <p><b>Szabály:</b> mindig a <b>legnagyobb</b> igénnyel kezdünk, és az alhálózatokat egymás után, hézag nélkül rakjuk le.</p>
+  </details>
+  <details open><summary>6. A menet, minden alhálózatra</summary>
+    <p>① Hány gép kell? +2 → keresd a legkisebb 2-hatványt, ami elég → ez a blokk, a kitevő a <b>h</b>.<br>② Prefix = 32 − h.<br>③ Maszk a prefixből.<br>④ Hálózati cím = előző broadcast + 1.<br>⑤ Első, utolsó, broadcast.</p>
+  </details>
+</section>
+
+<section aria-label="Puska">
+  <details><summary class="label" style="cursor:pointer">Puska: 2 hatványai (kattints)</summary>
+    <div class="tablewrap" style="margin-top:8px"><table id="cheat"><thead><tr><th>host bit (h)</th><th>blokk (2^h)</th><th>gép (2^h−2)</th><th>prefix</th><th>maszk</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</section>
+
+<section class="task" aria-label="Feladat">
+  <div class="toolbar">
+    <h2 style="margin-right:auto">Feladat</h2>
+    <label for="level" class="muted">Szint</label>
+    <select id="level">
+      <option value="easy">Könnyű (/24, 3 alháló)</option>
+      <option value="mid">Közepes (/24, 4–5 alháló)</option>
+      <option value="hard">Nehéz (/22, 5 alháló)</option>
+    </select>
+    <button id="newBtn">Új feladat</button>
+  </div>
+  <div class="given" id="given"></div>
+  <div class="steps" id="steps"></div>
+  <div id="stage"></div>
+  <div>
+    <div class="label" style="margin-bottom:6px">A címtér kiosztása</div>
+    <div class="bar" id="bar"></div>
+    <div class="legend"><span id="barStart"></span><span id="barEnd"></span></div>
+  </div>
+  <div class="tablewrap"><table id="result"><thead><tr><th>Név</th><th>Gép</th><th>Hálózati</th><th>Prefix</th><th>Maszk</th><th>Első</th><th>Utolsó</th><th>Broadcast</th></tr></thead><tbody></tbody></table></div>
+</section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const toInt=s=>s.split('.').reduce((a,o)=>(a*256)+(+o),0);
+const toIp=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+const maskOf=p=>p===0?0:((0xFFFFFFFF<<(32-p))>>>0);
+const bin8=n=>n.toString(2).padStart(8,'0');
+const COLORS=['#0f6e8c','#c9862b','#6a4fb3','#2e8b57','#b84a62','#4a6fb8'];
+const NAMES=['Iroda','Labor','Raktár','Vendég','Igazgatóság','Műhely','Kassza','Szerver'];
+
+function bitsHtml(ip,p){
+  const n=toInt(ip);let out='',i=0;
+  for(let o=0;o<4;o++){out+='<span class="o">';
+    for(const c of bin8((n>>>(24-8*o))&255)){out+=`<span class="${i<p?'b-n':'b-h'}">${c}</span>`;i++}
+    out+='</span>';}
+  return out;
+}
+$('#demoBits').innerHTML=bitsHtml('192.168.1.70',26)+'<span class="muted">← /26 példa</span>';
+
+(function cheat(){let r='';for(let h=1;h<=10;h++){const p=32-h;r+=`<tr><td>${h}</td><td>${2**h}</td><td>${Math.max(0,2**h-2)}</td><td>/${p}</td><td>${toIp(maskOf(p))}</td></tr>`}$('#cheat tbody').innerHTML=r})();
+
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const hostBits=need=>{let h=2;while(2**h-2<need)h++;return h};
+
+let P, order, cur, picked;
+
+function makeProblem(level){
+  let base,bp,n,gen;
+  if(level==='hard'){bp=22;base=`172.16.${rnd(1,60)*4}.0`;n=5;gen=i=>i===4?2:rnd(20,400)}
+  else{bp=24;base=`192.168.${rnd(1,254)}.0`;
+    if(level==='easy'){n=3;gen=()=>rnd(6,60)}
+    else{n=rnd(4,5);gen=i=>i>=n-1?2:rnd(5,100)}}
+  for(let t=0;t<500;t++){
+    const needs=[];for(let i=0;i<n;i++)needs.push(gen(i));
+    if(new Set(needs).size<n)continue;
+    const tot=needs.reduce((a,x)=>a+2**hostBits(x),0);
+    if(tot>2**(32-bp))continue;
+    const names=[...NAMES].sort(()=>Math.random()-.5);
+    const subs=needs.map((need,i)=>({name:needs[i]===2?'Router-link':names[i],need}));
+    subs.sort(()=>Math.random()-.5);
+    return {base,bp,subs};
+  }
+  return makeProblem(level);
+}
+
+function solve(){
+  const sorted=[...P.subs].sort((a,b)=>b.need-a.need);
+  let ptr=toInt(P.base);
+  sorted.forEach((s,i)=>{
+    s.h=hostBits(s.need);s.block=2**s.h;s.p=32-s.h;s.mask=toIp(maskOf(s.p));
+    s.net=ptr;s.bc=ptr+s.block-1;s.first=s.net+1;s.last=s.bc-1;s.prev=i?sorted[i-1]:null;
+    s.color=COLORS[i%COLORS.length];ptr+=s.block;});
+  return sorted;
+}
+
+function start(){
+  P=makeProblem($('#level').value);order=solve();cur=-1;picked=[];
+  $('#given').innerHTML=`<div class="label">Adott</div>
+    <p>Kiinduló hálózat: <code><b>${P.base}/${P.bp}</b></code> (${2**(32-P.bp)} cím). Bontsd fel VLSM-mel az alábbi igényekre:</p>
+    <p class="mono">${P.subs.map(s=>`${s.name}: ${s.need} gép`).join(' · ')}</p>`;
+  $('#result tbody').innerHTML='';
+  renderBar();renderSteps();renderSort();
+}
+
+function renderSteps(){
+  const items=['Sorrend',...order.map(s=>s.name)];
+  $('#steps').innerHTML=items.map((t,i)=>{const k=i-1;
+    const cls=k<cur?'fin':k===cur?'now':'';return `<span class="step ${cls}">${t}</span>`}).join('')+(cur>=order.length?'<span class="step fin">Kész ✓</span>':'');
+}
+
+function renderSort(){
+  $('#stage').innerHTML=`<h3>1. lépés: sorrend</h3>
+   <p style="margin:6px 0 10px">VLSM-nél a <b>legnagyobb</b> igénnyel kezdünk. Kattints az alhálózatokra csökkenő sorrendben (legtöbb gép elől)!</p>
+   <div class="chips" id="chips">${P.subs.map((s,i)=>`<button class="chip" data-i="${i}">${s.name} (${s.need})</button>`).join('')}</div>
+   <div id="sortMsg" style="margin-top:10px"></div>`;
+  $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b||b.classList.contains('done'))return;
+    const s=P.subs[b.dataset.i];const want=order[picked.length];
+    if(s===want){b.classList.add('done');b.textContent=`${picked.length+1}. ${s.name} (${s.need})`;picked.push(s);
+      $('#sortMsg').innerHTML='';
+      if(picked.length===order.length){$('#sortMsg').innerHTML=`<div class="msg ok">Jó! Miért így? Ha a nagy blokkokat rakjuk le előre, a kisebbek mindig pontosan a határukra esnek, nem marad hézag és nem csúsznak el a címek.</div><button class="primary" id="go" style="margin-top:10px">Kezdjük az első alhálózattal →</button>`;
+        $('#go').onclick=()=>{cur=0;renderSteps();renderSub()}}}
+    else $('#sortMsg').innerHTML=`<div class="msg bad">Nem ez jön. Maradékból a legnagyobb igény: <b>${want.need}</b> gép. Keresd meg azt!</div>`;};
+  renderSteps();
+}
+
+function octetHint(p){
+  if(p%8===0)return `A /${p} pont oktetthatár, tehát az oktettek vagy teljesen 255-ök, vagy 0-k.`;
+  const k=Math.floor(p/8),inOct=p%8,blk=2**(8-inOct);
+  return `Az „érdekes” oktett a ${k+1}. (ott van a határ). Abban ${inOct} db 1-es bit van: <code>${bin8(256-blk)}</code> = ${256-blk}. Gyorsan: 256 − ${blk} = <b>${256-blk}</b>.`;
+}
+
+function tips(s){
+  const tot=s.need+2,cross=(s.net&~255)!==(s.bc&~255)||s.block>=256;
+  return {
+   h:`<p>Kell ${s.need} gép + 2 foglalt cím (hálózati és broadcast) = <b>${tot}</b> cím.</p>
+      <p>Legkisebb 2-hatvány, ami ≥ ${tot}: 2<sup>${s.h}</sup> = <b>${s.block}</b>. Tehát <b>h = ${s.h}</b>.</p>
+      <p class="muted">Ellenőrzés: 2<sup>${s.h-1}</sup> − 2 = ${Math.max(0,2**(s.h-1)-2)} gép, az kevés lenne.</p>`,
+   p:`<p>32 bit az egész cím, ebből ${s.h} a host rész: 32 − ${s.h} = <b>/${s.p}</b>.</p>
+      <div class="bits">${bitsHtml(toIp(s.net),s.p)}</div>`,
+   mask:`<p>/${s.p} = ${s.p} db 1-es elölről, a maradék 0. ${octetHint(s.p)}</p><p>Maszk: <b>${s.mask}</b></p>`,
+   net: s.prev?`<p>Hézag nélkül rakjuk: az előző alhálózat (${s.prev.name}) broadcastja <code>${toIp(s.prev.bc)}</code>, ehhez +1 → <b>${toIp(s.net)}</b>.</p>`
+              :`<p>Ez az első (legnagyobb) alhálózat, ezért a kiinduló hálózat legelején kezdődik: <b>${toIp(s.net)}</b>.</p>`,
+   first:`<p>Hálózati cím + 1: ${toIp(s.net)} + 1 = <b>${toIp(s.first)}</b>.</p>`,
+   bc:`<p>Hálózati cím + blokk − 1 = ${toIp(s.net)} + ${s.block-1} = <b>${toIp(s.bc)}</b>.</p>${cross?'<p class="muted">Figyelj: ha az utolsó oktett túllépi a 255-öt, átcsordul az előtte lévő oktettbe (mint a 59 perc után óra jön).</p>':''}`,
+   last:`<p>Broadcast − 1: ${toIp(s.bc)} − 1 = <b>${toIp(s.last)}</b>.</p>`
+  };
+}
+
+const FIELDS=[
+ ['h','Hány host bit kell (h)?','legkisebb h, ahol 2^h − 2 ≥ gépszám','pl. 6'],
+ ['p','Prefix','32 − h','pl. /26'],
+ ['mask','Alhálózati maszk','a prefixből','pl. 255.255.255.192'],
+ ['net','Hálózati cím','hol kezdődik a blokk','pl. 192.168.1.0'],
+ ['first','Első használható cím','hálózati + 1',''],
+ ['bc','Broadcast cím','hálózati + blokk − 1',''],
+ ['last','Utolsó használható cím','broadcast − 1','']];
+
+function answer(s,k){return {h:String(s.h),p:String(s.p),mask:s.mask,net:toIp(s.net),first:toIp(s.first),bc:toIp(s.bc),last:toIp(s.last)}[k]}
+function norm(k,v){v=v.trim().replace(/\s+/g,'');if(k==='p')v=v.replace(/^\//,'');return v}
+
+function renderSub(){
+  if(cur>=order.length)return renderDone();
+  const s=order[cur],T=tips(s);
+  $('#stage').innerHTML=`<h3>${cur+2}. lépés: ${s.name} — ${s.need} gép</h3>
+   <p class="muted" style="margin:4px 0 12px">Töltsd ki sorban fentről lefelé. Ha elakadsz, nyomd meg a <b>?</b>-t.</p>
+   <form class="fields" id="f" autocomplete="off">${FIELDS.map(([k,l,sm,ph])=>`
+    <div class="field"><label for="in-${k}">${l}<small>${sm}</small></label>
+     <input id="in-${k}" data-k="${k}" placeholder="${ph}" inputmode="${k==='h'||k==='p'?'numeric':'decimal'}">
+     <button type="button" class="qbtn" data-tip="${k}" aria-label="Segítség: ${l}">?</button>
+     <div class="tip" id="tip-${k}" hidden>${T[k]}</div></div>`).join('')}
+    <div class="toolbar"><button class="primary" type="submit">Ellenőrzés</button><button type="button" id="showAll">Megoldás mutatása</button></div>
+    <div id="subMsg"></div></form>`;
+  const f=$('#f');
+  f.onclick=e=>{const b=e.target.closest('[data-tip]');if(b){const t=$('#tip-'+b.dataset.tip);t.hidden=!t.hidden}};
+  $('#showAll').onclick=()=>{FIELDS.forEach(([k])=>{$('#in-'+k).value=answer(s,k);$('#tip-'+k).hidden=false});check(true)};
+  f.onsubmit=e=>{e.preventDefault();check(false)};
+  function check(shown){
+    let bad=[],empty=0;
+    FIELDS.forEach(([k,l])=>{const i=$('#in-'+k),v=norm(k,i.value);i.classList.remove('good','wrong');
+      if(!v){empty++;return}
+      if(v===answer(s,k))i.classList.add('good');else{i.classList.add('wrong');bad.push(k);$('#tip-'+k).hidden=false}});
+    const m=$('#subMsg');
+    if(!bad.length&&!empty){
+      m.innerHTML=`<div class="msg ok">${shown?'Itt a megoldás – nézd át a magyarázatokat, aztán menj tovább.':'Mind helyes! 🎉'} ${s.name}: <b>${toIp(s.net)}/${s.p}</b>, ${s.block-2} gép fér bele (${s.need} kellett, ${s.block-2-s.need} tartalék).</div><button class="primary" type="button" id="next" style="margin-top:10px">${cur+1<order.length?'Következő alhálózat →':'Befejezés →'}</button>`;
+      addRow(s);
+      $('#next').onclick=()=>{cur++;renderSteps();renderSub();$('#stage').scrollIntoView({behavior:'smooth',block:'start'})};
+    }else m.innerHTML=`<div class="msg bad">${bad.length?`${bad.length} hibás mező (pirossal), alattuk kinyitottam a magyarázatot.`:''} ${empty?`${empty} mező még üres.`:''}</div>`;
+  }
+}
+
+function addRow(s){
+  if(s.added)return;s.added=true;
+  $('#result tbody').insertAdjacentHTML('beforeend',`<tr><td><span style="color:${s.color}">■</span> ${s.name}</td><td>${s.need}</td><td>${toIp(s.net)}</td><td>/${s.p}</td><td>${s.mask}</td><td>${toIp(s.first)}</td><td>${toIp(s.last)}</td><td>${toIp(s.bc)}</td></tr>`);
+  renderBar();
+}
+
+function renderBar(){
+  const total=2**(32-P.bp),b0=toInt(P.base);
+  $('#bar').innerHTML=order.filter(s=>s.added).map(s=>`<div class="seg" style="width:${s.block/total*100}%;background:${s.color}" title="${s.name} ${toIp(s.net)}/${s.p}">${s.block/total>.08?s.name:''}</div>`).join('');
+  $('#barStart').textContent=P.base;$('#barEnd').textContent=toIp(b0+total-1);
+}
+
+function renderDone(){
+  const used=order.reduce((a,s)=>a+s.block,0),total=2**(32-P.bp),b0=toInt(P.base);
+  $('#stage').innerHTML=`<div class="msg ok"><b>Kész a teljes VLSM bontás!</b><br>Felhasznált címek: ${used} / ${total}. Szabad maradt: ${total-used} cím${used<total?`, a(z) <code>${toIp(b0+used)}</code> címtől`:''} – ezt később új alhálózatokra lehet használni.</div>
+   <p style="margin-top:10px">Lent a táblázatban az egész megoldás. Próbáld meg újra egy új feladattal, most már kevesebb ? gombbal! 💪</p>
+   <button class="primary" id="again" style="margin-top:10px">Új feladat</button>`;
+  $('#again').onclick=start;renderSteps();
+}
+
+$('#newBtn').onclick=start;$('#level').onchange=start;
+start();
+</script>
