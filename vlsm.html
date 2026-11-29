@@ -95,6 +95,15 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .pow{display:flex;flex-wrap:wrap;gap:6px}
 .pow span{font-family:var(--mono);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:.85rem}
 .pow span b{color:var(--accent)}
+.mb-ctrl{display:flex;flex-direction:column;gap:6px}.mb-ctrl input{width:100%;max-width:420px}
+.mb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mb .oct{border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mb .row{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.mb .bit{font-family:var(--mono);font-weight:600;text-align:center;border-radius:3px;padding:3px 0;font-size:.85rem;background:var(--bg);color:var(--host)}
+.mb .bit.on{background:var(--net);color:var(--panel)}
+.mb .val{font-family:var(--mono);font-size:.6rem;text-align:center;color:var(--muted)}
+.mb .sum{font-family:var(--mono);font-weight:600;text-align:center;font-size:1.1rem}
+@media (max-width:560px){.mb{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
 <div class="wrap">
@@ -150,9 +159,23 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
   </div>
 
   <div class="card">
-    <h3>6. Még példák: a maszk kiszámolása</h3>
-    <p>A prefix = hány db 1-es bit van elölről. Minden 8 db 1-es egy <b>255</b>. Ami a végén megmarad (1–7 bit), az egy „törött” oktett lesz: <b>256 − blokk</b>, ahol a blokk = 2<sup>(8 − maradék)</sup>. Utána minden 0.</p>
+    <h3>6. A maszk: játssz vele!</h3>
+    <p class="big"><b>A maszk nem új dolog.</b> Pontosan ugyanazt mondja, mint a prefix, csak más formában. A <code>/26</code> és a <code>255.255.255.192</code> ugyanaz.</p>
+    <p>A maszk 32 bitből áll. Elölről <b>annyi 1-es</b> van, amennyi a prefix, utána mind <b>0</b>. Az 1-es azt jelenti, hogy ez a bit a hálózaté („utca”), a 0 azt, hogy a gépé („házszám”).</p>
+    <p><b>Hogyan lesz a bitekből szám?</b> Egy oktett 8 bitjének mindegyike egy értéket ér, balról jobbra:</p>
+    <div class="calc">128 &nbsp; 64 &nbsp; 32 &nbsp; 16 &nbsp; 8 &nbsp; 4 &nbsp; 2 &nbsp; 1</div>
+    <p>Ahol 1-es van, azt az értéket összeadod. Ennyi az egész.</p>
+    <div class="mb-ctrl"><label for="mbRange"><b>Húzd a csúszkát:</b> prefix = <span class="mono" id="mbP">/26</span></label><input type="range" id="mbRange" min="8" max="32" value="26"></div>
+    <div class="mb" id="mb"></div>
+    <div class="calc" id="mbOut"></div>
+    <p><b>Ezt az egy sort érdemes megtanulni.</b> Ennyi 1-es van egy oktettben, és ennyi lesz belőle:</p>
+    <div class="tablewrap"><table><thead><tr><th>1-esek száma</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead>
+      <tbody><tr><td>bitek</td><td>00000000</td><td>10000000</td><td>11000000</td><td>11100000</td><td>11110000</td><td>11111000</td><td>11111100</td><td>11111110</td><td>11111111</td></tr>
+      <tr><td>összeadva</td><td>0</td><td>128</td><td>128+64</td><td>…+32</td><td>…+16</td><td>…+8</td><td>…+4</td><td>…+2</td><td>…+1</td></tr>
+      <tr><td><b>érték</b></td><td><b>0</b></td><td><b>128</b></td><td><b>192</b></td><td><b>224</b></td><td><b>240</b></td><td><b>248</b></td><td><b>252</b></td><td><b>254</b></td><td><b>255</b></td></tr></tbody></table></div>
+    <p><b>A recept bármelyik prefixre:</b><br>1. A prefixből vonj ki 8-at, amíg tudsz. Minden 8-as egy <b>255</b>.<br>2. Ami maradt (0–7), azt nézd meg a fenti sorban.<br>3. A többi oktett <b>0</b>.</p>
     <div class="calc" id="exMask"></div>
+    <p class="muted">Másik út ugyanoda: 256 − blokkméret. /26-nál a blokk 64, és 256 − 64 = 192. Mindkét módszerrel ugyanaz jön ki, használd azt, amelyik jobban megy.</p>
   </div>
 
   <div class="card">
@@ -403,7 +426,7 @@ function renderDone(){
   // --- 6. maszk példák
   $('#exMask').innerHTML=[24,25,26,27,28,30,23,22].map(p=>{const k=Math.floor(p/8),r=p%8;
     const parts=Array(k).fill('8');if(r)parts.push(r);
-    const step=r?`${k} db 255, maradék ${r} bit → 256 − 2<sup>${8-r}</sup> = 256 − ${2**(8-r)} = ${256-2**(8-r)}`:`${k} db 255, nincs maradék`;
+    const step=r?`${k} db 255, maradék ${r} db 1-es → a sorból: ${[128,64,32,16,8,4,2].slice(0,r).join('+')} = ${256-2**(8-r)}`:`${k} db 255, nincs maradék`;
     return `<b>/${p}</b>: ${p} = ${parts.join(' + ')} → ${step} → <b>${toIp(maskOf(p))}</b>`}).join('<br>');
   // --- 7. cím példák
   const addrEx=[['192.168.1.0',26,'Egyszerű eset.'],['192.168.1.128',27,''],['10.0.0.200',29,'Kicsi, 8-as blokk.'],['192.168.5.252',30,'Router link: csak 2 gép.'],['172.16.4.0',23,'Nagy blokk: 512 cím. Átcsordul a 3. oktettbe! 512 cím = 2 × 256, tehát a 3. szám 4-ről 5-re nő.']];
@@ -451,6 +474,17 @@ function renderDone(){
   show();
 })();
 
+
+(function maskBuilder(){
+  const V=[128,64,32,16,8,4,2,1];
+  function draw(){const p=+$('#mbRange').value;$('#mbP').textContent='/'+p;let html='',lines=[];
+    for(let o=0;o<4;o++){const ones=Math.max(0,Math.min(8,p-8*o));let row='',vals='';const used=V.slice(0,ones);const sum=used.reduce((a,x)=>a+x,0);
+      V.forEach((v,i)=>{row+=`<span class="bit ${i<ones?'on':''}">${i<ones?1:0}</span>`;vals+=`<span class="val">${v}</span>`});
+      html+=`<div class="oct"><div class="row">${row}</div><div class="row">${vals}</div><div class="sum">${sum}</div></div>`;
+      lines.push(`${o+1}. oktett: ${ones} db 1-es → ${ones===0?'0':used.join('+')+' = '+sum}`);}
+    $('#mb').innerHTML=html;$('#mbOut').innerHTML=lines.join('<br>')+`<br>Maszk: <b>${toIp(maskOf(p))}</b>`;}
+  $('#mbRange').oninput=draw;draw();
+})();
 $('#newBtn').onclick=start;$('#level').onchange=start;
 start();
 </script>
