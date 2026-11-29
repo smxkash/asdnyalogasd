@@ -120,6 +120,11 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .arrow-row{display:flex;gap:10px;align-items:center;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
 .arrow-row .arr{color:var(--accent);font-weight:600}
 .tip{background:var(--bg)!important}
+.cells.clk .cell{min-width:3.6em;padding:8px 6px;font-size:.85rem}
+.cell.pick{cursor:pointer}.cell.pick:not(.res):not(.use){background:var(--bg)}
+[hidden]{display:none!important} .cell.pick:hover{border-color:var(--accent)}
+.cell.nxt{cursor:pointer}
+input.plain{font-size:.95rem;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:11em}
 </style>
 
 <div class="wrap">
@@ -199,6 +204,24 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
     <p>Ha tudod a hálózati címet és a blokkméretet, a többi egyszerű összeadás:</p>
     <div class="calc">első gép = hálózati + 1<br>broadcast = hálózati + blokk − 1<br>utolsó gép = broadcast − 1</div>
     <div id="exAddr" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+
+  <div class="card" id="clk">
+    <h3>8. Kattintós gyakorló: broadcast és utolsó gép</h3>
+    <p class="big"><b>Képzelj el egy sor széket a moziban.</b> Minden szék egy cím. A sor <b>első</b> székén egy tábla áll a sor nevével (ez a <b>hálózati cím</b>). A sor <b>legutolsó</b> székén egy hangszóró van, ami mindenkinek szól (ez a <b>broadcast</b>). Emberek (gépek) csak a kettő közötti székekre ülhetnek.</p>
+    <p>Ezért az <b>utolsó használható cím</b> az a szék, ami a hangszóró előtt van: az utolsó, ahol még ember ül.</p>
+    <div class="calc">A sor után rögtön a következő sor jön (szürke).<br>broadcast = a következő sor első széke − 1<br>utolsó gép = broadcast − 1</div>
+    <div id="clkInfo"></div>
+    <div class="cells clk" id="clkCells"></div>
+    <div id="clkQ" class="msg info"></div>
+    <div id="clkMsg"></div>
+    <div class="toolbar"><button id="clkNew">Új sor (más számokkal)</button></div>
+    <div id="clkCalc" class="lessonbox" hidden>
+      <p class="step-h">Most kocka nélkül, fejben</p>
+      <p id="clkCalcQ"></p>
+      <div class="toolbar"><label for="clkIn1">Broadcast:</label><input id="clkIn1" class="mono plain" placeholder="pl. 10.0.0.63"><label for="clkIn2">Utolsó gép:</label><input id="clkIn2" class="mono plain" placeholder="pl. 10.0.0.62"><button class="primary" id="clkChk">Ellenőrzés</button></div>
+      <div id="clkCalcMsg"></div>
+    </div>
   </div>
 
   <details class="card"><summary class="label" style="cursor:pointer">Puska: 2 hatványai táblázat (kattints)</summary>
@@ -387,6 +410,9 @@ function bcTip(s){
    ${rowCells(exCells)}
    <div class="calc">.${last} + ${eb} = .${last+eb} ✘ ez már a következő alhálózat első címe (szürke)<br>.${last} + ${eb} − 1 = .${last+eb-1} ✔ ez az utolsó saját cím, vagyis a broadcast</div>
    <p><b>Miért kell a −1?</b> Mert a hálózati cím maga is az első kocka. Ha ${eb} kockát számolsz, és az elsőt is beleszámolod, akkor csak ${eb-1}-et kell továbblépned.</p>
+   <p class="step-h">Könnyebb módszer</p>
+   <p>Nézd meg, hol kezdődik a <b>következő</b> alhálózat (a szürke kocka): hálózati cím + blokk. A broadcast az ez előtti cím, tehát <b>ebből vonj ki 1-et</b>. Példán: .${last} + ${eb} = .${last+eb} → .${last+eb} − 1 = .${last+eb-1}.</p>
+   <p class="muted">Fent a Tanulás 8. pontjában kattintós gyakorló is van erre.</p>
    <p class="step-h">Most a tiéd</p>
    <p>A te blokkod <b>${b}</b> címből áll. Az első kocka a hálózati címed: ${liveSpan('net','(előbb töltsd ki jól a hálózati címet)')}</p>
    ${rowCells(mine)}
@@ -580,6 +606,60 @@ function renderDone(){
       lines.push(`${o+1}. oktett: ${ones} db 1-es → ${ones===0?'0':used.join('+')+' = '+sum}`);}
     $('#mb').innerHTML=html;$('#mbOut').innerHTML=lines.join('<br>')+`<br>Maszk: <b>${toIp(maskOf(p))}</b>`;}
   $('#mbRange').oninput=draw;draw();
+})();
+
+(function clicker(){
+  let b,st,step,calcQ;
+  const Q=[['bc','Kattints a <b>broadcast</b> címre! (a sor legutolsó saját széke, a hangszóró)'],
+           ['last','Kattints az <b>utolsó használható</b> címre! (az utolsó szék, ahol még gép ülhet)'],
+           ['net','Kattints a <b>hálózati címre</b>! (a sor első széke, a tábla)'],
+           ['first','Kattints az <b>első használható</b> címre! (az első szék, ahol gép ülhet)']];
+  const pos=()=>({net:0,first:1,last:b-2,bc:b-1});
+  const done={};
+  function draw(){
+    let h='';
+    if(st>0)h+=`<span class="cell nxt" data-c="-1"><b>.${st-1}</b><small>előző sor</small></span>`;
+    for(let i=0;i<b;i++){const lab=Object.keys(done).find(k=>pos()[k]===i);
+      const cls=lab?(lab==='net'||lab==='bc'?'res':'use focus'):'';
+      h+=`<span class="cell pick ${cls}" data-c="${i}"><b>.${st+i}</b><small>${lab?{net:'hálózati',first:'első gép',last:'utolsó gép',bc:'broadcast'}[lab]:'&nbsp;'}</small></span>`;}
+    if(st+b<=255)h+=`<span class="cell nxt" data-c="${b}"><b>.${st+b}</b><small>következő sor</small></span>`;
+    $('#clkCells').innerHTML=h;
+  }
+  function newRow(){
+    b=[8,8,16][rnd(0,2)];st=rnd(1,Math.floor(256/b)-2)*b;step=0;for(const k in done)delete done[k];
+    $('#clkInfo').innerHTML=`<p>Ez a sor: <code>192.168.1.${st}</code>, <b>${b}</b> szék (cím) van benne: .${st}-tól .${st+b-1}-ig.</p>`;
+    $('#clkMsg').innerHTML='';$('#clkCalc').hidden=true;draw();ask();
+  }
+  function ask(){ if(step<Q.length){$('#clkQ').hidden=false;$('#clkQ').innerHTML=Q[step][1]} else {$('#clkQ').hidden=true;startCalc()} }
+  $('#clkCells').onclick=e=>{const c=e.target.closest('[data-c]');if(!c||step>=Q.length)return;const i=+c.dataset.c,k=Q[step][0],P2=pos();
+    let m;
+    if(i===P2[k]){done[k]=1;
+      const exp={bc:`✔ Igen! A broadcast <b>.${st+b-1}</b>. Kétféleképpen jön ki:<br>• hálózati + blokk − 1 = .${st} + ${b} − 1 = .${st+b-1}<br>• vagy: a következő sor eleje (.${st+b}) − 1 = .${st+b-1}`,
+        last:`✔ Igen! Az utolsó gép <b>.${st+b-2}</b>, mert a broadcast (.${st+b-1}) foglalt, és ez közvetlenül előtte van: .${st+b-1} − 1 = .${st+b-2}`,
+        net:`✔ Igen! A hálózati cím <b>.${st}</b>, ez a sor eleje. Ez is foglalt, gép nem kaphatja meg.`,
+        first:`✔ Igen! Az első gép <b>.${st+1}</b> = hálózati + 1. Tehát a gépek .${st+1}-tól .${st+b-2}-ig ülhetnek, ez ${b-2} gép.`}[k];
+      m=`<div class="msg ok">${exp}</div>`;step++;draw();ask();}
+    else{
+      if(i<0||i>=b)m=`Ez már ${i<0?'az előző':'a következő'} sor (szürke). Csak a saját sorunk székei közül válassz!`;
+      else if(k==='bc'&&i===b-2)m=`Majdnem! Ez az utolsó <b>gép</b> helye. A broadcast még utána jön: a legutolsó saját szék, ami után már a szürke következő sor kezdődik.`;
+      else if(k==='last'&&i===b-1)m=`Ez a broadcast, a hangszóró. Ott nem ülhet gép. Lépj egyet balra!`;
+      else if(k==='first'&&i===0)m=`Ez a hálózati cím, a tábla. Ott nem ülhet gép. Lépj egyet jobbra!`;
+      else if(k==='net'&&i===1)m=`Ez az első gép. A hálózati cím a legelső szék, eggyel balra.`;
+      else m=`Nem ez. ${k==='bc'||k==='last'?'Keresd a sor végén! A szürke kocka már a következő sor, a mienk előtte ér véget.':'Keresd a sor elején!'}`;
+      m=`<div class="msg bad">${m}</div>`;}
+    $('#clkMsg').innerHTML=m;};
+  function startCalc(){
+    const bb=[16,32,64][rnd(0,2)],s0=rnd(0,Math.floor(256/bb)-1)*bb,o=rnd(1,200);
+    calcQ={net:`10.0.${o}.${s0}`,b:bb,bc:`10.0.${o}.${s0+bb-1}`,last:`10.0.${o}.${s0+bb-2}`,next:`10.0.${o}.${s0+bb}`};
+    $('#clkCalc').hidden=false;$('#clkIn1').value='';$('#clkIn2').value='';$('#clkCalcMsg').innerHTML='';
+    $('#clkCalcQ').innerHTML=`Ügyes! Most egy nagyobb sor jön, itt már nem rajzolom ki. A hálózati cím <code>${calcQ.net}</code>, a blokk <b>${bb}</b> cím. Mi a broadcast és az utolsó gép?<br><span class="muted">Segítség: először számold ki, hol kezdődik a következő sor (${s0} + ${bb}), és onnan lépj vissza.</span>`;
+  }
+  $('#clkChk').onclick=()=>{const a=norm('bc',$('#clkIn1').value),c=norm('last',$('#clkIn2').value),q=calcQ;let out=[];
+    out.push(a===q.bc?`✔ Broadcast jó: ${q.bc}`:`✘ Broadcast: a következő sor itt kezdődik: ${q.next}. Ebből lépj vissza 1-et.`);
+    out.push(c===q.last?`✔ Utolsó gép jó: ${q.last}`:`✘ Utolsó gép: a broadcastból lépj vissza még 1-et.`);
+    const ok=a===q.bc&&c===q.last;
+    $('#clkCalcMsg').innerHTML=`<div class="msg ${ok?'ok':'bad'}">${out.join('<br>')}${ok?'<br><b>Szuper, ezt már tudod!</b> Nyomd meg az „Új sor” gombot még egy körhöz, vagy menj le a Gyakorláshoz.':''}</div>`;};
+  $('#clkNew').onclick=newRow;newRow();
 })();
 $('#newBtn').onclick=start;$('#level').onchange=start;
 start();
