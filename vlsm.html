@@ -211,6 +211,12 @@ input.plain{font-size:.95rem;padding:7px 9px;border-radius:6px;border:1px solid 
     <p class="big"><b>Képzelj el egy sor széket a moziban.</b> Minden szék egy cím. A sor <b>első</b> székén egy tábla áll a sor nevével (ez a <b>hálózati cím</b>). A sor <b>legutolsó</b> székén egy hangszóró van, ami mindenkinek szól (ez a <b>broadcast</b>). Emberek (gépek) csak a kettő közötti székekre ülhetnek.</p>
     <p>Ezért az <b>utolsó használható cím</b> az a szék, ami a hangszóró előtt van: az utolsó, ahol még ember ül.</p>
     <div class="calc">A sor után rögtön a következő sor jön (szürke).<br>broadcast = a következő sor első széke − 1<br>utolsó gép = broadcast − 1</div>
+    <p class="step-h">Honnan tudom, hány szék (cím) van a sorban?</p>
+    <p>A <b>prefixből</b> (a / utáni számból). Három lépés:</p>
+    <div class="calc">1. 32 − prefix = host bitek száma<br>2. 2 a host bitek számadik hatványon = ennyi cím van a sorban<br><br>Példa: /28 → 32 − 28 = 4 → 2⁴ = 2·2·2·2 = <b>16 cím</b><br>Példa: /29 → 32 − 29 = 3 → 2³ = 2·2·2 = <b>8 cím</b></div>
+    <div class="tablewrap"><table><thead><tr><th>prefix</th><th>/30</th><th>/29</th><th>/28</th><th>/27</th><th>/26</th><th>/25</th><th>/24</th></tr></thead><tbody><tr><td>host bit</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr><tr><td><b>cím a sorban</b></td><td><b>4</b></td><td><b>8</b></td><td><b>16</b></td><td><b>32</b></td><td><b>64</b></td><td><b>128</b></td><td><b>256</b></td></tr><tr><td>maszk vége</td><td>.252</td><td>.248</td><td>.240</td><td>.224</td><td>.192</td><td>.128</td><td>.0</td></tr></tbody></table></div>
+    <p><b>Ha maszkot kapsz:</b> 256 − a maszk utolsó száma = ennyi cím. Pl. 255.255.255.<b>240</b> → 256 − 240 = <b>16</b>.</p>
+    <p><b>A feladatban (Gyakorlás)</b> ezt már tudod: az első mezőben kiszámolt h-ból, 2<sup>h</sup> a blokk. Pl. 50 gép → 52 cím kell → 64-es blokk.</p>
     <div id="clkInfo"></div>
     <div class="cells clk" id="clkCells"></div>
     <div id="clkQ" class="msg info"></div>
@@ -414,7 +420,7 @@ function bcTip(s){
    <p>Nézd meg, hol kezdődik a <b>következő</b> alhálózat (a szürke kocka): hálózati cím + blokk. A broadcast az ez előtti cím, tehát <b>ebből vonj ki 1-et</b>. Példán: .${last} + ${eb} = .${last+eb} → .${last+eb} − 1 = .${last+eb-1}.</p>
    <p class="muted">Fent a Tanulás 8. pontjában kattintós gyakorló is van erre.</p>
    <p class="step-h">Most a tiéd</p>
-   <p>A te blokkod <b>${b}</b> címből áll. Az első kocka a hálózati címed: ${liveSpan('net','(előbb töltsd ki jól a hálózati címet)')}</p>
+   <p>A te blokkod <b>${b}</b> címből áll. <span class="muted">(Honnan tudod? Az első mezőben kiszámolt h-ból: 2<sup>h</sup> = 2<sup>${s.h}</sup> = ${b}. Vagy a prefixből: 32 − prefix = h.)</span> Az első kocka a hálózati címed: ${liveSpan('net','(előbb töltsd ki jól a hálózati címet)')}</p>
    ${rowCells(mine)}
    <div class="calc">broadcast = hálózati cím + ${b} − 1<br>= ${liveSpan('netlast','[hálózati cím utolsó száma]')} + ${b-1} = <b>?</b></div>
    ${b>=256?'<p class="muted">Nálad a blokk legalább 256, ezért a 3. szám is változik: minden 256 cím 1-gyel növeli a 3. számot, a maradék az utolsóhoz megy.</p>':''}
@@ -627,7 +633,8 @@ function renderDone(){
   }
   function newRow(){
     b=[8,8,16][rnd(0,2)];st=rnd(1,Math.floor(256/b)-2)*b;step=0;for(const k in done)delete done[k];
-    $('#clkInfo').innerHTML=`<p>Ez a sor: <code>192.168.1.${st}</code>, <b>${b}</b> szék (cím) van benne: .${st}-tól .${st+b-1}-ig.</p>`;
+    const pf=32-Math.log2(b);
+    $('#clkInfo').innerHTML=`<p>Ez a sor: <code>192.168.1.${st}/${pf}</code></p><div class="calc">Hány cím van benne? /${pf} → 32 − ${pf} = ${32-pf} host bit → 2<sup>${32-pf}</sup> = ${Array(32-pf).fill(2).join('·')} = <b>${b} cím</b><br>Tehát .${st}-tól ${b} szék: .${st} … .${st+b-1}</div>`;
     $('#clkMsg').innerHTML='';$('#clkCalc').hidden=true;draw();ask();
   }
   function ask(){ if(step<Q.length){$('#clkQ').hidden=false;$('#clkQ').innerHTML=Q[step][1]} else {$('#clkQ').hidden=true;startCalc()} }
@@ -652,7 +659,7 @@ function renderDone(){
     const bb=[16,32,64][rnd(0,2)],s0=rnd(0,Math.floor(256/bb)-1)*bb,o=rnd(1,200);
     calcQ={net:`10.0.${o}.${s0}`,b:bb,bc:`10.0.${o}.${s0+bb-1}`,last:`10.0.${o}.${s0+bb-2}`,next:`10.0.${o}.${s0+bb}`};
     $('#clkCalc').hidden=false;$('#clkIn1').value='';$('#clkIn2').value='';$('#clkCalcMsg').innerHTML='';
-    $('#clkCalcQ').innerHTML=`Ügyes! Most egy nagyobb sor jön, itt már nem rajzolom ki. A hálózati cím <code>${calcQ.net}</code>, a blokk <b>${bb}</b> cím. Mi a broadcast és az utolsó gép?<br><span class="muted">Segítség: először számold ki, hol kezdődik a következő sor (${s0} + ${bb}), és onnan lépj vissza.</span>`;
+    $('#clkCalcQ').innerHTML=`Ügyes! Most egy nagyobb sor jön, itt már nem rajzolom ki. A hálózat: <code>${calcQ.net}/${32-Math.log2(bb)}</code>. Mi a broadcast és az utolsó gép?<br><span class="muted">Segítség: 1) A prefixből számold ki, hány cím van benne: 32 − ${32-Math.log2(bb)} = ? host bit, 2 ennyiedik hatványa = ? cím. 2) Hálózati cím utolsó száma + ennyi = a következő sor eleje. 3) Onnan lépj vissza 1-et (broadcast), majd még 1-et (utolsó gép).</span>`;
   }
   $('#clkChk').onclick=()=>{const a=norm('bc',$('#clkIn1').value),c=norm('last',$('#clkIn2').value),q=calcQ;let out=[];
     out.push(a===q.bc?`✔ Broadcast jó: ${q.bc}`:`✘ Broadcast: a következő sor itt kezdődik: ${q.next}. Ebből lépj vissza 1-et.`);
