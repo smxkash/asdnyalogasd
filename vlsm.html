@@ -48,7 +48,7 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .msg.ok{background:var(--ok-soft);color:var(--ok)} .msg.bad{background:var(--bad-soft);color:var(--bad)}
 .msg.info{background:var(--accent-soft)}
 .fields{display:flex;flex-direction:column;gap:12px}
-.field{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:6px 10px;align-items:center;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:6px 10px;align-items:center;padding-bottom:10px;border-bottom:1px dashed var(--line)}
 .field label{font-weight:500}
 .field label small{display:block;color:var(--muted);font-weight:400;font-size:.82rem}
 .field input{font-family:var(--mono);font-size:.95rem;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;box-sizing:border-box}
@@ -64,7 +64,7 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .step{font-size:.78rem;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
 .step.now{border-color:var(--accent);color:var(--accent);font-weight:600}
 .step.fin{border-color:var(--ok);color:var(--ok)}
-@media (max-width:560px){.field{grid-template-columns:1fr auto}.field input{grid-column:1/2}.field label{grid-column:1/-1}}
+@media (max-width:560px){.field{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.msg,.tip{animation:in .2s ease-out}@keyframes in{from{opacity:.4;transform:translateY(-3px)}}}
 .learn{display:flex;flex-direction:column;gap:18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -131,7 +131,7 @@ input.plain{font-size:.95rem;padding:7px 9px;border-radius:6px;border:1px solid 
 <header>
   <span class="label">Hálózatok · alhálózatra bontás</span>
   <h1>VLSM gyakorló</h1>
-  <p class="muted">Olvasd végig a Tanulás részt (a 4. pontban egy teljes példát lapozhatsz végig), aztán lent a Gyakorlásban megcsinálod te is. Minden mezőnél van egy <b>?</b> gomb, ami elmagyarázza, hogyan kell kiszámolni. A választ nem mondja meg, azt te számolod ki.</p>
+  <p class="muted">Olvasd végig a Tanulás részt (a 4. pontban egy teljes példát lapozhatsz végig), aztán lent a Gyakorlásban megcsinálod te is. A Gyakorlásban nincs segítség, csak azt látod, mi jó és mi nem. Ha elakadsz, nézz vissza a Tanulás részhez.</p>
 </header>
 
 <section class="learn" aria-label="Tanulás">
@@ -491,13 +491,11 @@ function renderSub(){
   if(cur>=order.length)return renderDone();
   const s=order[cur],T=tips(s);
   $('#stage').innerHTML=`<h3>${cur+2}. lépés: ${s.name} — ${s.need} gép</h3>
-   <p class="muted" style="margin:4px 0 12px">Töltsd ki sorban fentről lefelé, mert mindegyik az előzőre épül. Ha nem tudod, hogyan kezdj hozzá, nyomd meg a <b>?</b>-t: elmagyarázza a lépéseket, de a választ neked kell kiszámolni.</p>
+   <p class="muted" style="margin:4px 0 12px">Töltsd ki sorban fentről lefelé, mert mindegyik az előzőre épül. Az Ellenőrzés gomb zölddel jelöli a jó, pirossal a rossz választ.</p>
    <form class="fields" id="f" autocomplete="off">${FIELDS.map(([k,l,sm,ph])=>`
-    <div class="field"><label for="in-${k}">${l}<small>${sm}</small></label>
+    <div class="field"><label for="in-${k}">${l}</label>
      <input id="in-${k}" data-k="${k}" placeholder="${ph}" inputmode="${k==='h'||k==='p'?'numeric':'decimal'}">
-     <button type="button" class="qbtn" data-tip="${k}" aria-label="Segítség: ${l}">?</button>
-     <div class="tip" id="tip-${k}" hidden><div class="fb" id="fb-${k}"></div>${T[k]}
-       <p><button type="button" class="qbtn" data-reveal="${k}">Feladom, mutasd a választ</button> <span class="mono" id="rv-${k}" hidden></span></p></div></div>`).join('')}
+</div>`).join('')}
     <div class="toolbar"><button class="primary" type="submit">Ellenőrzés</button></div>
     <div id="subMsg"></div></form>`;
   const f=$('#f');
@@ -509,10 +507,10 @@ function renderSub(){
   f.onsubmit=e=>{e.preventDefault();check()};
   function check(){
     let bad=0,empty=0;
-    FIELDS.forEach(([k])=>{const i=$('#in-'+k),v=norm(k,i.value),fb=$('#fb-'+k);i.classList.remove('good','wrong');fb.innerHTML='';
+    FIELDS.forEach(([k])=>{const i=$('#in-'+k),v=norm(k,i.value);i.classList.remove('good','wrong');
       if(!v){empty++;return}
       if(v===answer(s,k))i.classList.add('good');
-      else{i.classList.add('wrong');bad++;fb.innerHTML=`<p class="msg bad" style="margin-bottom:8px">${feedback(s,k,v)}</p>`;$('#tip-'+k).hidden=false}});
+      else{i.classList.add('wrong');bad++}});
     const m=$('#subMsg');
     if(!bad&&!empty){
       m.innerHTML=`<div class="msg ok">Mind helyes! ${s.name}: <b>${toIp(s.net)}/${s.p}</b>. ${s.block-2} gép fér bele, ${s.need} kellett, tehát ${s.block-2-s.need} cím tartalék marad.</div>
@@ -520,7 +518,7 @@ function renderSub(){
         <button class="primary" type="button" id="next" style="margin-top:10px">${cur+1<order.length?'Következő alhálózat →':'Befejezés →'}</button>`;
       addRow(s);
       $('#next').onclick=()=>{cur++;renderSteps();renderSub();$('#stage').scrollIntoView({behavior:'smooth',block:'start'})};
-    }else m.innerHTML=`<div class="msg bad">${bad?`${bad} mező még nem jó (pirossal). Alatta kiírtam, mi lehet a hiba.`:''} ${empty?`${empty} mező még üres.`:''}</div>`;
+    }else m.innerHTML=`<div class="msg bad">${bad?`${bad} mező még nem jó (pirossal). Számold újra!`:''} ${empty?`${empty} mező még üres.`:''}</div>`;
   }
 }
 
@@ -659,11 +657,11 @@ function renderDone(){
     const bb=[16,32,64][rnd(0,2)],s0=rnd(0,Math.floor(256/bb)-1)*bb,o=rnd(1,200);
     calcQ={net:`10.0.${o}.${s0}`,b:bb,bc:`10.0.${o}.${s0+bb-1}`,last:`10.0.${o}.${s0+bb-2}`,next:`10.0.${o}.${s0+bb}`};
     $('#clkCalc').hidden=false;$('#clkIn1').value='';$('#clkIn2').value='';$('#clkCalcMsg').innerHTML='';
-    $('#clkCalcQ').innerHTML=`Ügyes! Most egy nagyobb sor jön, itt már nem rajzolom ki. A hálózat: <code>${calcQ.net}/${32-Math.log2(bb)}</code>. Mi a broadcast és az utolsó gép?<br><span class="muted">Segítség: 1) A prefixből számold ki, hány cím van benne: 32 − ${32-Math.log2(bb)} = ? host bit, 2 ennyiedik hatványa = ? cím. 2) Hálózati cím utolsó száma + ennyi = a következő sor eleje. 3) Onnan lépj vissza 1-et (broadcast), majd még 1-et (utolsó gép).</span>`;
+    $('#clkCalcQ').innerHTML=`Ügyes! Most egy nagyobb sor jön, itt már nem rajzolom ki. A hálózat: <code>${calcQ.net}/${32-Math.log2(bb)}</code>. Mi a broadcast és az utolsó gép?`;
   }
   $('#clkChk').onclick=()=>{const a=norm('bc',$('#clkIn1').value),c=norm('last',$('#clkIn2').value),q=calcQ;let out=[];
-    out.push(a===q.bc?`✔ Broadcast jó: ${q.bc}`:`✘ Broadcast: a következő sor itt kezdődik: ${q.next}. Ebből lépj vissza 1-et.`);
-    out.push(c===q.last?`✔ Utolsó gép jó: ${q.last}`:`✘ Utolsó gép: a broadcastból lépj vissza még 1-et.`);
+    out.push(a===q.bc?`✔ Broadcast jó: ${q.bc}`:`✘ Broadcast: nem jó`);
+    out.push(c===q.last?`✔ Utolsó gép jó: ${q.last}`:`✘ Utolsó gép: nem jó`);
     const ok=a===q.bc&&c===q.last;
     $('#clkCalcMsg').innerHTML=`<div class="msg ${ok?'ok':'bad'}">${out.join('<br>')}${ok?'<br><b>Szuper, ezt már tudod!</b> Nyomd meg az „Új sor” gombot még egy körhöz, vagy menj le a Gyakorláshoz.':''}</div>`;};
   $('#clkNew').onclick=newRow;newRow();
